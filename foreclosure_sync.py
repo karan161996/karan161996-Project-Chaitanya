@@ -237,10 +237,10 @@ def scrape_city(page, city, url):
                 path == city_path
                 or re.fullmatch(re.escape(city_path) + r"/\\d+", path) is not None
                 or path.startswith(city_path + "/page/")
-                and bool(re.fullmatch(re.escape(city_path) + r"/page/\\d+", path))
+                and bool(re.fullmatch(re.escape(city_path) + r"/page/\d+", path))
                 or (
                     path == city_path
-                    and bool(re.search(r"(?:^|&)(?:page|paged|p)=\\d+", parsed.query.lower()))
+                    and bool(re.search(r"(?:^|&)(?:page|paged|p)=\d+", parsed.query.lower()))
                 )
             )
 
@@ -276,6 +276,8 @@ def scrape_city(page, city, url):
                 if next_url not in seen_pages and next_url not in queue:
                     queue.append(next_url)
 
+    if queue and len(seen_pages) >= max_pages:
+        print(f"  WARNING: {city} hit the {max_pages}-page safety limit with {len(queue)} page(s) still queued")
     print(f"  {city}: {len(found)} unique auction IDs across {len(seen_pages)} page(s)")
     return list(found.values())
 
