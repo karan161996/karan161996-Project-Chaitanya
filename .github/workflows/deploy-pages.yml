@@ -1,4 +1,5 @@
 name: Deploy AuctionPulse India to GitHub Pages
+# Publish the static site from the repository root.
 
 on:
   push:
