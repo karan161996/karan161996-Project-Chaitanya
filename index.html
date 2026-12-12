@@ -265,8 +265,36 @@
                 <p class="text-xs text-slate-400 mt-1">Try expanding your Max Reserve Budget or switching Possession to All.</p>
             </div>
         </section>
+        <section class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4 sm:p-5 space-y-4">
+          <div><h2 class="text-sm font-extrabold text-white">Buyer workspace</h2><p class="text-xs text-slate-400 mt-1">Shortlist, buyer diligence, acquisition cost model, locality evidence and reminders.</p></div>
+          <div class="grid md:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-[#0B1120] p-3"><b class="text-xs text-white">Saved deals</b><div id="savedDealsCount" class="text-2xl text-emerald-400 font-bold">0</div><button id="showSavedDealsBtn" class="text-xs text-sky-300 underline">View shortlist</button></div>
+            <div class="rounded-xl bg-[#0B1120] p-3"><b class="text-xs text-white">Diligence progress</b><div id="diligenceProgress" class="text-2xl text-emerald-400 font-bold">0%</div><span class="text-[10px] text-slate-500">Saved listings</span></div>
+            <div class="rounded-xl bg-[#0B1120] p-3"><b class="text-xs text-white">Locality comparables</b><div id="compsCount" class="text-2xl text-white font-bold">0</div><button id="manageCompsBtn" class="text-xs text-sky-300 underline">Add verified comp</button></div>
+            <div class="rounded-xl bg-[#0B1120] p-3"><b class="text-xs text-white">Browser reminders</b><div id="alertsCount" class="text-2xl text-white font-bold">0</div><button id="createAlertBtn" class="text-xs text-sky-300 underline">Create reminder</button></div>
+          </div>
+          <div class="rounded-xl border border-[#1F2937] p-3"><div class="text-xs font-bold text-white mb-2">My saved opportunities</div><div id="savedDealsList" class="text-xs text-slate-400">No saved deals yet.</div></div>
+          <div class="rounded-xl border border-[#1F2937] p-3"><div class="text-xs font-bold text-white mb-1">Locality evidence ledger</div><p class="text-[11px] text-slate-400 mb-2">No invented market benchmarks. Median ₹/sq ft is calculated only from comparable transactions you add with evidence URLs.</p><div id="compsSummary" class="text-xs text-slate-400">No comparable transactions added.</div></div>
+          <div class="flex flex-wrap gap-2"><button id="exportWorkspaceBtn" class="px-3 py-2 rounded-lg bg-slate-800 text-xs text-white">Export workspace</button><label class="px-3 py-2 rounded-lg bg-slate-800 text-xs text-white cursor-pointer">Import workspace<input id="importWorkspaceFile" type="file" accept="application/json" class="hidden"></label></div>
+        </section>
     </main>
 
+    <div id="diligenceModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 bg-black/80"><div class="bg-[#111827] border border-[#1F2937] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between"><div><h2 id="diligenceTitle" class="font-bold text-white">Buyer diligence</h2><p id="diligenceSubtitle" class="text-xs text-slate-400"></p></div><button id="closeDiligenceBtn" class="text-white">×</button></div>
+      <p class="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Check items only after your own verification. This app does not verify title, EC, possession, litigation or dues.</p><div id="diligenceChecklist" class="grid sm:grid-cols-2 gap-2"></div>
+      <h3 class="text-xs font-bold text-white border-t border-slate-700 pt-3">Notice intelligence</h3><div id="noticeIntel" class="grid sm:grid-cols-2 gap-2 text-xs text-slate-300"></div><div class="flex gap-3 text-xs"><a id="diligenceNoticeLink" class="text-sky-300 underline" target="_blank">Bank notice PDF</a><a id="diligenceSourceLink" class="text-sky-300 underline" target="_blank">Source listing</a></div>
+      <h3 class="text-xs font-bold text-white border-t border-slate-700 pt-3">All-in acquisition cost model</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="costInputs">
+      <label class="text-[10px] text-slate-400">Bid premium %<input id="costPremium" type="number" value="5" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Stamp duty %<input id="costStamp" type="number" value="6.6" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Registration %<input id="costReg" type="number" value="1" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Legal ₹<input id="costLegal" type="number" value="50000" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Repairs ₹<input id="costRepairs" type="number" value="0" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Outstanding dues ₹<input id="costDues" type="number" value="0" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Other costs ₹<input id="costOther" type="number" value="0" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
+      <label class="text-[10px] text-slate-400">Target resale ₹/sq ft<input id="costResaleRate" type="number" value="0" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label></div><div id="costOutputs" class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#0B1120] rounded p-3 text-xs text-white"></div><p class="text-[10px] text-slate-500">Indicative only. Verify state-specific stamp duty, registration, tax, financing and transaction costs with professionals.</p>
+    </div></div>
+    <div id="compsModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 bg-black/80"><div class="bg-[#111827] border border-slate-700 rounded-xl p-5 w-full max-w-md space-y-3"><div class="flex justify-between"><b class="text-white">Add verified comparable</b><button id="closeCompsBtn" class="text-white">×</button></div><p class="text-xs text-slate-400">Use completed sale evidence, not asking prices.</p><select id="compCity" class="w-full bg-[#0B1120] p-2 text-white"><option>Bengaluru</option><option>New Delhi</option></select><input id="compLocality" placeholder="Locality" class="w-full bg-[#0B1120] p-2 text-white"><input id="compPrice" type="number" placeholder="Sale price ₹" class="w-full bg-[#0B1120] p-2 text-white"><input id="compArea" type="number" placeholder="Area sq ft" class="w-full bg-[#0B1120] p-2 text-white"><input id="compSource" type="url" placeholder="Evidence URL" class="w-full bg-[#0B1120] p-2 text-white"><input id="compDate" type="date" class="w-full bg-[#0B1120] p-2 text-white"><button id="saveCompBtn" class="w-full bg-emerald-600 p-2 rounded text-white text-xs">Save comp</button></div></div>
+    <div id="alertModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 bg-black/80"><div class="bg-[#111827] border border-slate-700 rounded-xl p-5 w-full max-w-md space-y-3"><div class="flex justify-between"><b class="text-white">Browser reminder</b><button id="closeAlertBtn" class="text-white">×</button></div><p class="text-xs text-slate-400">This reminder runs only in this browser/device. It is not an email, WhatsApp or server-side alert.</p><input id="alertLabel" placeholder="Reminder label" class="w-full bg-[#0B1120] p-2 text-white"><input id="alertWhen" type="datetime-local" class="w-full bg-[#0B1120] p-2 text-white"><button id="saveAlertBtn" class="w-full bg-emerald-600 p-2 rounded text-white text-xs">Save reminder</button><div id="alertsList" class="text-xs text-slate-400"></div></div></div>
     <!-- LEGAL DISCLAIMER FOOTER -->
     <footer class="border-t border-[#1F2937] bg-[#0B1120] py-6 mt-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2 text-center sm:text-left">
@@ -617,7 +645,11 @@
                 latitude: (raw.latitude ?? raw.lat) !== undefined && (raw.latitude ?? raw.lat) !== '' && Number.isFinite(Number(raw.latitude ?? raw.lat)) ? Number(raw.latitude ?? raw.lat) : null,
                 longitude: (raw.longitude ?? raw.lng ?? raw.lon) !== undefined && (raw.longitude ?? raw.lng ?? raw.lon) !== '' && Number.isFinite(Number(raw.longitude ?? raw.lng ?? raw.lon)) ? Number(raw.longitude ?? raw.lng ?? raw.lon) : null,
                 maps_url: raw.maps_url || raw.google_maps_url || '',
-                scraped_at: raw.scraped_at || null
+                scraped_at: raw.scraped_at || null,
+                bank:raw.bank||'', emd_text:raw.emd_text||'', application_deadline:raw.application_deadline||'',
+                inspection_window:raw.inspection_window||'', auction_datetime:raw.auction_datetime||'',
+                detail_description:raw.detail_description||'', notice_text_excerpt:raw.notice_text_excerpt||'',
+                detail_checked_at:raw.detail_checked_at||''
             };
         }
 
@@ -914,6 +946,8 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <button type="button" onclick="openMapModal('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-semibold cursor-pointer" title="Inspect property location on Google Maps"><i data-lucide="map-pin" class="w-3 h-3"></i><span>Map</span></button>
                                 <button type="button" onclick="openMapModal('${item.id}')" class="py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Map</span></button>
+                            <button type="button" onclick="toggleSavedDeal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-200 border border-emerald-500/30 text-[11px]">${isSaved(item.id)?'Saved':'Save'}</button>
+                            <button type="button" onclick="openDiligence('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 text-[11px]">Diligence</button>
                             <button type="button" onclick="openCalcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer">
                                     Flip Calc
                                 </button>
@@ -1330,6 +1364,42 @@ ID: 2489155 | New Delhi | Symbolic Possession | 3BHK Flat 140 Sq Mtrs | Reserve:
             renderApp();
         });
 
+        // ================= BUYER WORKSPACE =================
+        const WKEY={saved:'ap_saved_v1',checks:'ap_checks_v1',comps:'ap_comps_v1',alerts:'ap_alerts_v1'};
+        const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
+        const wr=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+        const checkLabels=['Review complete sale notice and amendments','Independent title-chain search and legal opinion','Obtain Encumbrance Certificate / registration search','Check CERSAI and registered security interests','Verify physical possession with authorised site visit','Check occupants, tenancy and eviction implications','Check municipal, utility and society dues','Verify land use, sanctioned plan and building approvals','Check RERA / authority / society records where applicable','Search court, DRT, NCLT and other litigation','Confirm eligibility, EMD, bid increments and deadlines','Confirm payment timeline, sale certificate and registration'];
+        let workspaceDeal=null;
+        const modal=(id,on)=>{const e=document.getElementById(id);e.classList.toggle('hidden',!on);e.classList.toggle('flex',on)};
+        const saved=()=>rd(WKEY.saved).map(String);
+        window.toggleSavedDeal=id=>{let a=saved();a=a.includes(String(id))?a.filter(x=>x!==String(id)):[...a,String(id)];wr(WKEY.saved,a);renderWorkspace();renderApp();showToast(a.includes(String(id))?'Deal saved':'Deal removed');};
+        window.openDiligence=id=>{
+          const d=auctions.find(x=>String(x.id)===String(id));if(!d)return;workspaceDeal=d;
+          document.getElementById('diligenceTitle').textContent='Diligence · #'+d.id;document.getElementById('diligenceSubtitle').textContent=d.city+' · '+(d.property_address||d.locality||'Address unavailable')+' · '+formatINR(d.reserve_inr);
+          const c=rd(WKEY.checks).find(x=>x.id===String(id))?.items||[];
+          document.getElementById('diligenceChecklist').innerHTML=checkLabels.map((v,i)=>'<label class="flex gap-2 bg-[#0B1120] p-2 rounded text-xs text-slate-300"><input type="checkbox" data-ci="'+i+'" '+(c.includes(i)?'checked':'')+'>'+v+'</label>').join('');
+          document.querySelectorAll('#diligenceChecklist input').forEach(el=>el.onchange=()=>{let a=rd(WKEY.checks).filter(x=>x.id!==String(id));a.push({id:String(id),items:[...document.querySelectorAll('#diligenceChecklist input:checked')].map(x=>+x.dataset.ci)});wr(WKEY.checks,a);renderWorkspace();});
+          const fields=[['Bank',d.bank],['EMD',d.emd_text],['Application deadline',d.application_deadline],['Inspection',d.inspection_window],['Auction date/time',d.auction_datetime||d.auction_date],['Address',d.property_address||d.locality],['Detail checked',d.detail_checked_at],['Possession stated',d.possession]];
+          document.getElementById('noticeIntel').innerHTML=fields.map(([k,v])=>'<div class="bg-[#0B1120] p-2 rounded"><span class="text-slate-500">'+k+'</span><div>'+(v||'Not present in captured source')+'</div></div>').join('');
+          for(const [id,url] of [['diligenceNoticeLink',d.notice_url],['diligenceSourceLink',d.url]]){const e=document.getElementById(id);e.href=url||'#';e.style.display=url?'inline':'none';}
+          document.getElementById('costPremium').value=5;document.getElementById('costStamp').value=6.6;document.getElementById('costReg').value=1;document.getElementById('costLegal').value=50000;document.getElementById('costRepairs').value=0;document.getElementById('costDues').value=0;document.getElementById('costOther').value=0;document.getElementById('costResaleRate').value=d.rate_per_sqft||0;calcBuyerCosts();modal('diligenceModal',true);
+        };
+        function calcBuyerCosts(){if(!workspaceDeal)return;const v=id=>Math.max(0,+document.getElementById(id).value||0),r=workspaceDeal.reserve_inr||0,bid=r*(1+v('costPremium')/100),emd=r*.1,stamp=bid*v('costStamp')/100,reg=bid*v('costReg')/100,extras=v('costLegal')+v('costRepairs')+v('costDues')+v('costOther'),total=bid+stamp+reg+extras,area=workspaceDeal.area_sqft||0,resale=area*v('costResaleRate'),fmt=x=>formatINR(Math.round(x));const o=[['EMD guide (10%)',fmt(emd)],['Indicative bid',fmt(bid)],['Stamp duty assumption',fmt(stamp)],['Registration assumption',fmt(reg)],['Other costs',fmt(extras)],['All-in outlay',fmt(total)],['All-in ₹/sq ft',area?fmt(total/area):'Area unavailable'],['Resale scenario',area?fmt(resale):'Area unavailable'],['Surplus / (shortfall)',area?fmt(resale-total):'N/A']];document.getElementById('costOutputs').innerHTML=o.map(([k,x])=>'<div><span class="text-slate-500">'+k+'</span><b class="block mt-1">'+x+'</b></div>').join('');}
+        ['costPremium','costStamp','costReg','costLegal','costRepairs','costDues','costOther','costResaleRate'].forEach(id=>document.getElementById(id).oninput=calcBuyerCosts);
+        document.getElementById('closeDiligenceBtn').onclick=()=>modal('diligenceModal',false);
+        document.getElementById('showSavedDealsBtn').onclick=()=>document.getElementById('savedDealsList').scrollIntoView({behavior:'smooth'});
+        document.getElementById('manageCompsBtn').onclick=()=>modal('compsModal',true);document.getElementById('closeCompsBtn').onclick=()=>modal('compsModal',false);
+        document.getElementById('saveCompBtn').onclick=()=>{const c={city:document.getElementById('compCity').value,locality:document.getElementById('compLocality').value.trim(),price:+document.getElementById('compPrice').value,area:+document.getElementById('compArea').value,source:document.getElementById('compSource').value.trim(),date:document.getElementById('compDate').value};if(!c.locality||c.price<=0||c.area<=0||!/^https?:\/\//i.test(c.source)){showToast('Enter locality, valid price/area and evidence URL','error');return;}const a=rd(WKEY.comps);a.push({...c,rate:c.price/c.area});wr(WKEY.comps,a);modal('compsModal',false);renderWorkspace();};
+        document.getElementById('createAlertBtn').onclick=()=>modal('alertModal',true);document.getElementById('closeAlertBtn').onclick=()=>modal('alertModal',false);
+        document.getElementById('saveAlertBtn').onclick=()=>{const label=document.getElementById('alertLabel').value.trim(),when=document.getElementById('alertWhen').value;if(!label||!when||new Date(when)<=new Date()){showToast('Enter a future date and label','error');return;}const a=rd(WKEY.alerts);a.push({label,when,done:false});wr(WKEY.alerts,a);modal('alertModal',false);renderWorkspace();};
+        function renderWorkspace(){const ids=saved(),cs=rd(WKEY.checks),comps=rd(WKEY.comps),alerts=rd(WKEY.alerts);document.getElementById('savedDealsCount').textContent=ids.length;document.getElementById('compsCount').textContent=comps.length;document.getElementById('alertsCount').textContent=alerts.filter(x=>!x.done).length;let done=0;ids.forEach(id=>done+=(cs.find(x=>x.id===id)?.items||[]).length);document.getElementById('diligenceProgress').textContent=ids.length?Math.round(done/(ids.length*checkLabels.length)*100)+'%':'0%';
+          document.getElementById('savedDealsList').innerHTML=ids.map(id=>{const d=auctions.find(x=>String(x.id)===id);return d?'<div class="flex flex-wrap justify-between gap-2 py-2 border-b border-slate-800"><span><b class="text-white">#'+d.id+' · '+d.city+'</b><small class="block text-slate-500">'+(d.property_address||d.locality||'Address unavailable')+' · '+formatINR(d.reserve_inr)+'</small></span><span><button onclick="openDiligence(\''+d.id+'\')" class="text-sky-300 underline mr-3">Diligence</button><button onclick="toggleSavedDeal(\''+d.id+'\')" class="text-slate-400 underline">Remove</button></span></div>':''}).join('')||'No saved deals yet.';
+          const g={};comps.forEach(c=>{const k=c.city+' · '+c.locality;(g[k]??=[]).push(c.rate)});document.getElementById('compsSummary').innerHTML=Object.entries(g).map(([k,a])=>{a.sort((x,y)=>x-y);const n=a.length,m=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;return '<div class="py-1">'+k+' · '+n+' entries · median ₹'+Math.round(m).toLocaleString('en-IN')+'/sq ft</div>'}).join('')||'No comparable transactions added.';
+          document.getElementById('alertsList').innerHTML=alerts.map(a=>'<div class="py-1">'+a.label+' · '+new Date(a.when).toLocaleString()+(a.done?' · triggered':'')+'</div>').join('');}
+        document.getElementById('exportWorkspaceBtn').onclick=()=>{const b=new Blob([JSON.stringify({saved:rd(WKEY.saved),checks:rd(WKEY.checks),comps:rd(WKEY.comps),alerts:rd(WKEY.alerts)},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='auctionpulse-workspace.json';a.click();URL.revokeObjectURL(u);};
+        document.getElementById('importWorkspaceFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());for(const k of ['saved','checks','comps','alerts'])if(Array.isArray(x[k]))wr(WKEY[k],x[k]);renderWorkspace();renderApp();}catch(err){showToast('Invalid workspace backup','error');}};
+        function checkReminders(){const a=rd(WKEY.alerts);let changed=false;a.forEach(x=>{if(!x.done&&new Date(x.when)<=new Date()){x.done=true;changed=true;showToast('Reminder: '+x.label,'error');if('Notification'in window&&Notification.permission==='granted')new Notification('AuctionPulse',{body:x.label});}});if(changed)wr(WKEY.alerts,a);}
+        renderWorkspace();setInterval(checkReminders,60000);checkReminders();
         // ================= INIT =================
         updateLeadsBadge();
         loadLiveListings(false);
