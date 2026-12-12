@@ -1,14 +1,6 @@
-name: Daily ForeclosureIndia Sync
+name: Legacy ForeclosureIndia Sync (manual only)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'foreclosure_sync.py'
-      - 'requirements.txt'
-      - '.github/workflows/sync.yml'
-  schedule:
-    - cron: '0 15 * * *' # 8:30 PM IST daily
   workflow_dispatch:
 
 permissions:
@@ -31,7 +23,7 @@ jobs:
           pip install -r requirements.txt
           playwright install chromium
 
-      - name: Run ForeclosureIndia scraper
+      - name: Run legacy ForeclosureIndia scraper (manual only)
         run: python foreclosure_sync.py
 
       - name: Commit updated listings.json
