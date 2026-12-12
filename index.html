@@ -56,39 +56,51 @@
             accent-color: #10B981;
         }
     </style>
-    <style>
-        /* AuctionPulse professional financial-research theme */
-        :root { color-scheme: light; }
-        html, body { background:#f5f7fa !important; color:#172b4d !important; }
-        header { background:rgba(255,255,255,.97) !important; border-color:#e2e8f0 !important; box-shadow:0 1px 3px rgba(15,23,42,.04); }
-        [class*="bg-[#0B1120]"], [class*="bg-[#0B1120]/"] { background-color:#f8fafc !important; }
-        [class*="bg-[#111827]"] { background-color:#fff !important; }
-        [class*="bg-[#1F2937]"] { background-color:#eef2f6 !important; }
-        [class*="border-[#1F2937]"], [class*="border-slate-800"] { border-color:#e2e8f0 !important; }
-        [class*="divide-[#1F2937]"] > :not([hidden]) ~ :not([hidden]) { border-color:#e2e8f0 !important; }
-        .text-white { color:#172b4d !important; }
-        .text-slate-200, .text-slate-300 { color:#334155 !important; }
-        .text-slate-400 { color:#64748b !important; }
-        .text-slate-500 { color:#718096 !important; }
-        .text-slate-600 { color:#94a3b8 !important; }
-        [class*="text-emerald-"] { color:#315b85 !important; }
-        [class*="bg-emerald-600"], [class*="bg-emerald-500"] { background-color:#244b70 !important; color:#fff !important; }
-        [class*="bg-emerald-500/"], [class*="bg-emerald-600/"] { background-color:#eaf1f7 !important; }
-        [class*="border-emerald-"] { border-color:#cbd9e6 !important; }
-        [class*="text-sky-"] { color:#315b85 !important; }
-        [class*="bg-sky-"] { background-color:#eaf1f7 !important; }
-        [class*="text-indigo-"] { color:#526b91 !important; }
-        [class*="bg-slate-800"] { background-color:#eef2f6 !important; }
-        [class*="bg-slate-700"] { background-color:#e7edf3 !important; color:#243b53 !important; }
-        input, select, textarea { background-color:#fff !important; color:#172b4d !important; border-color:#d7e0e8 !important; }
-        input::placeholder, textarea::placeholder { color:#94a3b8 !important; }
-        input:focus, select:focus, textarea:focus { border-color:#6b8eae !important; box-shadow:0 0 0 3px rgba(49,91,133,.10); outline:none; }
-        input[type="range"] { accent-color:#315b85 !important; }
-        table thead { background:#f1f5f9 !important; }
-        table tbody tr:hover { background:#f8fafc !important; }
-        .shadow-lg, .shadow-xl { box-shadow:0 8px 24px rgba(15,23,42,.07) !important; }
-        ::-webkit-scrollbar-track { background:#f1f5f9 !important; }
-        ::-webkit-scrollbar-thumb { background:#cbd5e1 !important; }
+    <style id="auctionpulse-premium-theme">
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+      :root{color-scheme:light;--ink:#172536;--muted:#718096;--line:#e7e5e0;--paper:#f7f6f2;--navy:#183149;--blue:#315a78;--gold:#a7834d}
+      html,body{background:var(--paper)!important;color:var(--ink)!important;font-family:'DM Sans',sans-serif!important}
+      header{background:rgba(250,249,246,.95)!important;border-color:var(--line)!important;box-shadow:0 1px 0 rgba(23,37,54,.04)!important;backdrop-filter:blur(18px)}
+      header>div{max-width:1440px!important;min-height:76px}
+      header h1{font-family:'DM Serif Display',Georgia,serif!important;font-size:20px!important;font-weight:400!important;color:var(--ink)!important}
+      header [data-lucide="activity"]{color:var(--gold)!important}
+      main{max-width:1440px!important;padding-top:34px!important;padding-bottom:64px!important;gap:22px!important}
+      main>section{border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(31,42,54,.025)!important}
+      main>section.bg-\[\#111827\]{background:#fff!important}
+      main .text-white{color:var(--ink)!important}
+      main .text-slate-200,main .text-slate-300{color:#45566a!important}
+      main .text-slate-400{color:#788595!important}
+      main .text-slate-500{color:#8b95a1!important}
+      main [class*="bg-[#0B1120]"]{background:#f6f5f1!important}
+      main [class*="bg-[#111827]"]{background:#fff!important}
+      main [class*="bg-[#1F2937]"]{background:#efeee9!important}
+      main [class*="border-[#1F2937]"],main [class*="border-slate-800"]{border-color:var(--line)!important}
+      main [class*="divide-[#1F2937]"]>:not([hidden])~:not([hidden]){border-color:var(--line)!important}
+      main [class*="text-emerald-"]{color:var(--blue)!important}
+      main [class*="bg-emerald-600"],main [class*="bg-emerald-500"]{background:var(--navy)!important;color:#fff!important}
+      main [class*="bg-emerald-500/"],main [class*="bg-emerald-600/"]{background:#edf1f3!important}
+      main [class*="border-emerald-"]{border-color:#d7e0e4!important}
+      main [class*="text-sky-"]{color:var(--blue)!important}
+      main [class*="bg-sky-"]{background:#edf2f4!important}
+      main [class*="text-indigo-"]{color:#657b8c!important}
+      main [class*="bg-slate-800"],main [class*="bg-slate-700"]{background:#eeede8!important;color:#405064!important}
+      main input,main select,main textarea{background:#fff!important;color:var(--ink)!important;border:1px solid #deded8!important;border-radius:9px!important}
+      main input::placeholder,main textarea::placeholder{color:#a0a7ae!important}
+      main input:focus,main select:focus,main textarea:focus{border-color:#7891a3!important;box-shadow:0 0 0 3px rgba(49,90,120,.09)!important;outline:none}
+      input[type=range]{accent-color:var(--blue)!important}
+      main button{transition:background .18s ease,border-color .18s ease,transform .18s ease!important}
+      main button:hover{transform:translateY(-1px)}
+      main table thead{background:#f4f3ef!important}
+      main table tbody tr:hover{background:#faf9f6!important}
+      main th{color:#788595!important;font-size:10px!important;letter-spacing:.09em!important}
+      main .shadow-lg,main .shadow-xl{box-shadow:0 10px 28px rgba(24,38,52,.08)!important}
+      #kpiTotalCount,#kpiMedianRate,#kpiLowestRate,#kpiPhysicalCount{font-family:'DM Serif Display',Georgia,serif!important;font-size:31px!important;font-weight:400!important}
+      #kpiLowestRate{color:var(--blue)!important}
+      #diligenceModal>div,#compsModal>div,#alertModal>div,#importModal>div{border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 24px 70px rgba(20,32,44,.18)!important}
+      a{text-underline-offset:3px}
+      ::-webkit-scrollbar-track{background:#f1f0eb!important}
+      ::-webkit-scrollbar-thumb{background:#c9c8c1!important;border-radius:99px}
+      @media(max-width:640px){main{padding-top:20px!important}header>div{min-height:unset}header h1{font-size:18px!important}}
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-slate-200 selection:text-slate-900">
@@ -152,6 +164,14 @@
     <!-- MAIN WORKSPACE -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
+        <section class="ap-hero" style="background:linear-gradient(115deg,#183149 0%,#294b62 65%,#3c5c6c 100%);color:#fff;border:0!important;padding:34px 38px;margin-bottom:2px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;overflow:hidden;position:relative">
+          <div style="position:relative;z-index:1;max-width:680px">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#c9b58e;margin-bottom:13px">PRIVATE MARKET INTELLIGENCE · INDIA</div>
+            <h2 style="font-family:'DM Serif Display',Georgia,serif;font-size:clamp(30px,4vw,43px);font-weight:400;line-height:1.08;letter-spacing:-.025em;color:#fff;margin:0 0 12px">Find the signal in bank auctions.</h2>
+            <p style="font-size:13px;line-height:1.7;color:#d9e1e5;max-width:570px;margin:0">A focused research desk for SARFAESI opportunities across Bengaluru and New Delhi. Compare reserve pricing, review source notices and organise your diligence.</p>
+          </div>
+          <div aria-hidden="true" style="position:absolute;right:-50px;top:-120px;width:390px;height:390px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 75px rgba(255,255,255,.025)"></div>
+        </section>
         <!-- 1. KPI STRIP -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4">
