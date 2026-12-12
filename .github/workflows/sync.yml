@@ -1,6 +1,12 @@
 name: Daily ForeclosureIndia Sync
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'foreclosure_sync.py'
+      - 'requirements.txt'
+      - '.github/workflows/sync.yml'
   schedule:
     - cron: '0 15 * * *' # 8:30 PM IST daily
   workflow_dispatch:
