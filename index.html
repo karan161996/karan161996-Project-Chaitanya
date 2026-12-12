@@ -170,7 +170,7 @@
 
                     <div class="inline-flex p-1 bg-[#0B1120] rounded-xl border border-[#1F2937]">
                         <button type="button" data-poss="All" class="poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-white transition-all cursor-pointer">All</button>
-                        <button type="button" data-poss="Physical" class="poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-all cursor-pointer">Physical Only (Safe)</button>
+                        <button type="button" data-poss="Physical" class="poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-all cursor-pointer">Physical possession stated</button>
                     </div>
                 </div>
 
@@ -609,8 +609,7 @@
                 reserve_inr: reserve,
                 area_sqft: sqft,
                 rate_per_sqft: rate,
-                benchmark_rate: benchmark,
-                discountPct,
+
                 possession: normalizePossession(raw.possession),
                 // Prefer structured notice/feed location fields. Never invent coordinates.
                 property_address: raw.property_address || raw.address || raw.full_address || '',
@@ -986,7 +985,7 @@
 
             document.getElementById('calcSubtitle').textContent = `Underwriting Listing #${deal.id} • ${deal.city}`;
             document.getElementById('calcDealTitle').textContent = `${deal.assetType} (${deal.area_sqft ? deal.area_sqft.toLocaleString('en-IN') + ' sq ft' : 'Area N/A'})`;
-            document.getElementById('calcDealMeta').textContent = `Implied: ${formatRate(deal.rate_per_sqft)}/sf • Benchmark: ${formatRate(deal.benchmark_rate)}/sf`;
+            document.getElementById('calcDealMeta').textContent = `Implied: ${formatRate(deal.rate_per_sqft)}/sf • Your resale assumption: ${formatRate(deal.rate_per_sqft)}/sf`;
 
             const badge = document.getElementById('calcPossBadge');
             badge.textContent = `${deal.possession} Possession`;
@@ -998,8 +997,8 @@
             calcBidPremium.value = 5;
             calcStampDuty.value = 6.6;
             calcLegalBuffer.value = deal.possession === 'Physical' ? 200000 : 500000;
-            calcTargetRate.max = Math.max(25000, deal.benchmark_rate * 2);
-            calcTargetRate.value = deal.benchmark_rate;
+            calcTargetRate.max = Math.max(25000, (deal.rate_per_sqft || 10000) * 2);
+            calcTargetRate.value = deal.rate_per_sqft || 10000;
 
             recalcFlip();
             calcModal.classList.remove('hidden');
