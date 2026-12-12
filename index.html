@@ -1372,6 +1372,7 @@ ID: 2489155 | New Delhi | Symbolic Possession | 3BHK Flat 140 Sq Mtrs | Reserve:
         let workspaceDeal=null;
         const modal=(id,on)=>{const e=document.getElementById(id);e.classList.toggle('hidden',!on);e.classList.toggle('flex',on)};
         const saved=()=>rd(WKEY.saved).map(String);
+        const isSaved=id=>saved().includes(String(id));
         window.toggleSavedDeal=id=>{let a=saved();a=a.includes(String(id))?a.filter(x=>x!==String(id)):[...a,String(id)];wr(WKEY.saved,a);renderWorkspace();renderApp();showToast(a.includes(String(id))?'Deal saved':'Deal removed');};
         window.openDiligence=id=>{
           const d=auctions.find(x=>String(x.id)===String(id));if(!d)return;workspaceDeal=d;
