@@ -172,7 +172,7 @@ def scrape_city(page, city, url):
     queue = [url]
     seen_pages = set()
     found = {}
-    max_pages = 500
+    max_pages = 200
 
     while queue and len(seen_pages) < max_pages:
         page_url = queue.pop(0)
@@ -187,6 +187,7 @@ def scrape_city(page, city, url):
             continue
         soup = BeautifulSoup(page.content(), "html.parser")
 
+        ids_before_page = set(found)
         for a in soup.select("a[href*='/auction/']"):
             href = a.get("href", "")
             id_match = re.search(r"/(\d+)/?$", href)
@@ -258,6 +259,22 @@ def scrape_city(page, city, url):
             href = urljoin(page_url, a.get("href", "")).split("#", 1)[0]
             if is_city_page(href) and href not in seen_pages and href not in queue:
                 queue.append(href)
+
+        # The source's city pages expose numbered routes such as /bengaluru/2,
+        # but may omit usable pagination anchors in the rendered HTML. Probe
+        # the next numbered page only when this page added new auction IDs.
+        page_path = urlparse(page_url).path.rstrip("/").lower()
+        page_added = len(set(found) - ids_before_page)
+        if page_added:
+            if page_path == city_path:
+                next_page = 2
+            else:
+                page_match = re.fullmatch(re.escape(city_path) + r"/(\\d+)", page_path)
+                next_page = int(page_match.group(1)) + 1 if page_match else None
+            if next_page is not None:
+                next_url = f"{base.scheme}://{base.netloc}{city_path}/{next_page}"
+                if next_url not in seen_pages and next_url not in queue:
+                    queue.append(next_url)
 
     print(f"  {city}: {len(found)} unique auction IDs across {len(seen_pages)} page(s)")
     return list(found.values())
