@@ -13,18 +13,18 @@ CITIES = {
     "New Delhi": "https://www.foreclosureindia.com/bank-auctions/new-delhi",
 }
 BASE = "https://foreclosureindia.com"
-STREET_HINTS = re.compile(r"\\b(?:road|rd|street|st|layout|nagar|colony|village|cross|main|sector|phase|ward|extension|enclave|locality|hobli|taluk|district|near|vihar|marg|block|pura|palya|pet|bad|bagh)\\b", re.I)
-ADDRESS_LABELS = re.compile(r"(?:property\\s+address|property\\s+description|situated\\s+at|located\\s+at|address\\s*[:：]|all\s+that\s+piece|property\s+bearing|schedule\s+of\s+property|description\s+of\s+property)", re.I)
-PDF_RE = re.compile(r"\\.pdf(?:$|[?#])", re.I)
+STREET_HINTS = re.compile(r"\b(?:road|rd|street|st|layout|nagar|colony|village|cross|main|sector|phase|ward|extension|enclave|locality|hobli|taluk|district|near|vihar|marg|block|pura|palya|pet|bad|bagh)\b", re.I)
+ADDRESS_LABELS = re.compile(r"(?:property\s+address|property\s+description|situated\s+at|located\s+at|address\s*[:：]|all\s+that\s+piece|property\s+bearing|schedule\s+of\s+property|description\s+of\s+property)", re.I)
+PDF_RE = re.compile(r"\.pdf(?:$|[?#])", re.I)
 
 def normalize_to_sqft(text):
     t = text.lower().replace(",", "")
     patterns = [
-        (r"(\\d+(?:\\.\\d+)?)\\s*(?:sq\\.?\\s*ft|sqft|square\\s*feet)", 1),
-        (r"(\\d+(?:\\.\\d+)?)\\s*(?:sq\\.?\\s*m|sqmtr|square\\s*met)", 10.7639),
-        (r"(\\d+(?:\\.\\d+)?)\\s*(?:sq\\.?\\s*yd|sqyd|square\\s*yard)", 9),
-        (r"(\\d+(?:\\.\\d+)?)\\s*gunta", 1089),
-        (r"(\\d+(?:\\.\\d+)?)\\s*acre", 43560),
+        (r"(\d+(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|square\s*feet)", 1),
+        (r"(\d+(?:\.\d+)?)\s*(?:sq\.?\s*m|sqmtr|square\s*met)", 10.7639),
+        (r"(\d+(?:\.\d+)?)\s*(?:sq\.?\s*yd|sqyd|square\s*yard)", 9),
+        (r"(\d+(?:\.\d+)?)\s*gunta", 1089),
+        (r"(\d+(?:\.\d+)?)\s*acre", 43560),
     ]
     for pattern, factor in patterns:
         m = re.search(pattern, t)
@@ -33,7 +33,7 @@ def normalize_to_sqft(text):
     return None
 
 def parse_price_inr(text):
-    clean = re.sub(r"[^\\d.]", "", text)
+    clean = re.sub(r"[^\d.]", "", text)
     return int(float(clean)) if clean else 0
 
 def infer_type(text):
@@ -46,26 +46,26 @@ def infer_type(text):
     return "Property"
 
 def clean_line(value):
-    return re.sub(r"\\s+", " ", value).strip(" \\t:;-,")
+    return re.sub(r"\s+", " ", value).strip(" \t:;-,")
 
 def extract_location(text):
     """Conservative extraction: return only address/locality phrases explicitly present in source text."""
-    lines = [clean_line(x) for x in re.split(r"[\\r\\n]+", text) if clean_line(x)]
+    lines = [clean_line(x) for x in re.split(r"[\r\n]+", text) if clean_line(x)]
     candidates = []
     for i, line in enumerate(lines):
         if ADDRESS_LABELS.search(line):
             chunk = line
             if len(chunk) < 45 and i + 1 < len(lines):
                 chunk += " " + lines[i + 1]
-            chunk = re.sub(r"^(?:property\\s+address|property\\s+description|situated\\s+at|located\\s+at|address|description\\s+of\\s+property|schedule\\s+of\\s+property)\\s*[:：-]?\\s*", "", chunk, flags=re.I)
+            chunk = re.sub(r"^(?:property\s+address|property\s+description|situated\s+at|located\s+at|address|description\s+of\s+property|schedule\s+of\s+property)\s*[:：-]?\s*", "", chunk, flags=re.I)
             if len(chunk) >= 12:
                 candidates.append(chunk)
         elif STREET_HINTS.search(line) and len(line) >= 16:
             candidates.append(line)
     # Reject generic/boilerplate or lines with only dimensions/area.
     for candidate in candidates:
-        candidate = re.sub(r"\\s+", " ", candidate).strip()
-        if re.search(r"\\b(?:district|taluk|hobli|village|road|street|layout|nagar|colony|sector|block|phase|cross|marg|vihar|pura|palya|pet|bagh)\\b", candidate, re.I):
+        candidate = re.sub(r"\s+", " ", candidate).strip()
+        if re.search(r"\b(?:district|taluk|hobli|village|road|street|layout|nagar|colony|sector|block|phase|cross|marg|vihar|pura|palya|pet|bagh)\b", candidate, re.I):
             return candidate[:320], "auction_detail_text"
     return "", ""
 
@@ -79,13 +79,13 @@ def parse_detail(page, listing):
             return result
         soup = BeautifulSoup(page.content(), "html.parser")
         # Prefer visible detail page text, and inspect structured metadata too.
-        text = soup.get_text("\\n", strip=True)
+        text = soup.get_text("\n", strip=True)
         structured = " ".join([
             str(soup.find("meta", attrs={"name": "description"}) or ""),
             str(soup.find("meta", attrs={"property": "og:description"}) or ""),
             " ".join(x.get_text(" ", strip=True) for x in soup.select("script[type='application/ld+json']"))
         ])
-        combined = text + "\\n" + structured
+        combined = text + "\n" + structured
         # Capture the original bank notice link, not arbitrary site PDFs.
         pdfs = []
         for a in soup.select("a[href]"):
@@ -126,34 +126,85 @@ def parse_detail(page, listing):
     return result
 
 def scrape_city(page, city, url):
+    """Scrape the city listing and every discoverable pagination page."""
     print(f"Fetching {city} -> {url}")
-    page.goto(url, wait_until="domcontentloaded", timeout=60000)
-    page.wait_for_timeout(2500)
-    soup = BeautifulSoup(page.content(), "html.parser")
+    queue = [url]
+    seen_pages = set()
     found = {}
-    for a in soup.select("a[href*='/auction/']"):
-        href = a.get("href", "")
-        id_match = re.search(r"/(\\d+)/?$", href)
-        if not id_match:
+    max_pages = 40
+
+    while queue and len(seen_pages) < max_pages:
+        page_url = queue.pop(0)
+        if page_url in seen_pages:
             continue
-        container = a.parent if len(a.get_text(strip=True)) < 30 and a.parent else a
-        raw_text = container.get_text(" ", strip=True)
-        price_match = re.search(r"(?:₹|Rs\\.?)\\s*([\\d,]+)", raw_text)
-        date_match = re.search(r"([A-Z][a-z]{2}\\s+\\d{1,2},\\s+\\d{4})", raw_text)
-        reserve = parse_price_inr(price_match.group(1)) if price_match else 0
-        if not reserve:
+        seen_pages.add(page_url)
+        print(f"  Listing page {len(seen_pages)}: {page_url}")
+        response = page.goto(page_url, wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(1800)
+        if response and response.status >= 400:
+            print(f"  Listing HTTP {response.status}: {page_url}")
             continue
-        sqft = normalize_to_sqft(raw_text)
-        listing = {
-            "id": id_match.group(1), "city": city, "type": infer_type(raw_text),
-            "url": urljoin(BASE, href), "raw_description": raw_text[:500],
-            "auction_date": date_match.group(1) if date_match else "Check Notice",
-            "reserve_inr": reserve, "area_sqft": sqft,
-            "rate_per_sqft": round(reserve / sqft) if sqft else None,
-            "possession": "Physical" if "physical" in raw_text.lower() else ("Symbolic" if "symbolic" in raw_text.lower() else "Verify Notice"),
-            "scraped_at": datetime.now(timezone.utc).isoformat(),
-        }
-        found[listing["id"]] = listing
+        soup = BeautifulSoup(page.content(), "html.parser")
+
+        for a in soup.select("a[href*='/auction/']"):
+            href = a.get("href", "")
+            id_match = re.search(r"/(\d+)/?$", href)
+            if not id_match:
+                continue
+            # Walk up a few levels to capture the whole auction card rather than
+            # only the linked title, which often omits price and area.
+            container = a
+            for _ in range(4):
+                if container.parent:
+                    container = container.parent
+            raw_text = container.get_text(" ", strip=True)
+            price_match = re.search(r"(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)", raw_text, re.I)
+            date_match = re.search(r"([A-Z][a-z]{2}\s+\d{1,2},\s+\d{4})", raw_text)
+            reserve = parse_price_inr(price_match.group(1)) if price_match else 0
+            # Do not discard a valid auction just because card markup hides its price.
+            if not reserve:
+                reserve_match = re.search(r"(?:reserve\s+price|upset\s+price)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([\d,]+)", raw_text, re.I)
+                reserve = parse_price_inr(reserve_match.group(1)) if reserve_match else 0
+            sqft = normalize_to_sqft(raw_text)
+            listing_id = id_match.group(1)
+            listing = {
+                "id": listing_id, "city": city, "type": infer_type(raw_text),
+                "url": urljoin(BASE, href), "raw_description": raw_text[:1000],
+                "auction_date": date_match.group(1) if date_match else "Check Notice",
+                "reserve_inr": reserve or None, "area_sqft": sqft,
+                "rate_per_sqft": round(reserve / sqft) if reserve and sqft else None,
+                "possession": "Physical" if "physical" in raw_text.lower() else ("Symbolic" if "symbolic" in raw_text.lower() else "Verify Notice"),
+                "scraped_at": datetime.now(timezone.utc).isoformat(),
+            }
+            previous = found.get(listing_id, {})
+            found[listing_id] = {**previous, **{k: v for k, v in listing.items() if v not in (None, "", [])}}
+
+        # Follow explicit next links and pagination controls. Keep only links
+        # that remain on this city's listing route.
+        city_path = url.rstrip("/").lower()
+        pagination_links = soup.select(
+            "a[rel='next'], .pagination a[href], nav[aria-label*='pagination' i] a[href], "
+            "ul.pagination a[href], a.page-link[href]"
+        )
+        for a in pagination_links:
+            href = urljoin(page_url, a.get("href", ""))
+            label = a.get_text(" ", strip=True).lower()
+            parsed_path = href.split("#", 1)[0]
+            if not href.startswith(("http://", "https://")):
+                continue
+            if city_path not in parsed_path.lower():
+                continue
+            if href not in seen_pages and href not in queue:
+                queue.append(href)
+        # Also inspect all same-route links with page parameters / page path.
+        for a in soup.select("a[href]"):
+            href = urljoin(page_url, a.get("href", ""))
+            lower = href.lower()
+            if city_path in lower and (re.search(r"[?&](?:page|paged|p)=\d+", lower) or re.search(r"/page/\d+", lower)):
+                if href not in seen_pages and href not in queue:
+                    queue.append(href)
+
+    print(f"  {city}: {len(found)} unique auction IDs across {len(seen_pages)} page(s)")
     return list(found.values())
 
 def main():
@@ -174,7 +225,10 @@ def main():
         page = context.new_page()
         for city, url in CITIES.items():
             try:
-                fresh.extend(scrape_city(page, city, url))
+                city_rows = scrape_city(page, city, url)
+                fresh.extend(city_rows)
+                if not city_rows:
+                    errors.append(f"{city}: zero auctions parsed; inspect source markup or access restrictions")
             except Exception as e:
                 errors.append(f"{city}: {e}")
                 print(f"List page error {city}: {e}")
@@ -212,9 +266,11 @@ def main():
     output.sort(key=lambda x: x.get("rate_per_sqft") or 10**9)
     with open("listings.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(output)} listings ({len(fresh)} current list-page rows). Detail pages checked: {len(to_enrich)}.")
+    print(f"Saved {len(output)} total listings ({len(fresh)} current list-page rows). Detail pages checked: {len(to_enrich)}.")
     if errors:
         print("List-page errors: " + " | ".join(errors))
+    if not fresh:
+        raise RuntimeError("No current auctions were parsed from any city page. Existing listings were preserved; failing the run so an empty scrape is not reported as a successful live sync.")
 
 if __name__ == "__main__":
     main()
