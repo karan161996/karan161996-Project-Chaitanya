@@ -1,10 +1,12 @@
 import json
+import io
 import re
 import time
 from datetime import datetime, timezone
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
+from pypdf import PdfReader
 
 CITIES = {
     "Bengaluru": "https://www.foreclosureindia.com/bank-auctions/bengaluru",
@@ -94,12 +96,31 @@ def parse_detail(page, listing):
         if pdfs:
             result["notice_url"] = pdfs[0]
         address, source = extract_location(combined)
+        notice_text = ""
+        if result["notice_url"]:
+            try:
+                pdf_response = page.request.get(result["notice_url"], timeout=30000)
+                if pdf_response.ok:
+                    pdf_bytes = pdf_response.body()
+                    if pdf_bytes[:4] == b"%PDF":
+                        reader = PdfReader(io.BytesIO(pdf_bytes))
+                        notice_text = "\n".join((p.extract_text() or "") for p in reader.pages[:30])
+                        print(f"  Notice PDF text extracted for {listing['id']}: {len(notice_text)} chars")
+                    else:
+                        print(f"  Notice link did not return a PDF for {listing['id']}")
+                else:
+                    print(f"  Notice PDF HTTP {pdf_response.status} for {listing['id']}")
+            except Exception as e:
+                print(f"  Notice PDF extraction failed for {listing['id']}: {e}")
+        if not address and notice_text:
+            address, source = extract_location(notice_text)
         if address:
             result["property_address"] = address
             result["locality"] = address
-            result["location_source"] = source
-        # Detail text may hold a richer property description than the card.
-        result["detail_description"] = text[:12000]
+            result["location_source"] = "bank_notice_pdf" if source and notice_text else source
+        result["detail_description"] = text[:8000]
+        if notice_text:
+            result["notice_text_excerpt"] = notice_text[:12000]
     except Exception as e:
         print(f"  Detail error {listing['id']}: {e}")
     return result
