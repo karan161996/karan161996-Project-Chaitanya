@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
+CITY_DIRECTORY = "https://www.foreclosureindia.com/bank-auctions-directory/cities"
 CITIES = {
     "Bengaluru": "https://www.foreclosureindia.com/bank-auctions/bengaluru",
     "New Delhi": "https://www.foreclosureindia.com/bank-auctions/new-delhi",
@@ -125,6 +126,36 @@ def parse_detail(page, listing):
         print(f"  Detail error {listing['id']}: {e}")
     return result
 
+def discover_city_urls(page):
+    """Discover city routes from ForeclosureIndia's live city directory."""
+    print(f"Discovering cities from {CITY_DIRECTORY}")
+    response = page.goto(CITY_DIRECTORY, wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(1500)
+    if response and response.status >= 400:
+        raise RuntimeError(f"City directory returned HTTP {response.status}")
+    soup = BeautifulSoup(page.content(), "html.parser")
+    cities = {}
+    excluded = {"cities", "states", "districts", "banks", "vehicles", "gold", "liquidation"}
+    for a in soup.select("a[href]"):
+        href = urljoin(BASE, a.get("href", "")).split("#", 1)[0].rstrip("/")
+        match = re.search(r"/bank-auctions/([a-z0-9-]+)/?$", href, re.I)
+        label = clean_line(a.get_text(" ", strip=True))
+        if not match or not label:
+            continue
+        slug = match.group(1).lower()
+        if slug in excluded or slug in {"all", "search"}:
+            continue
+        # Directory labels normally read "City bank auctions State".
+        city_name = re.sub(r"\\s+bank\\s+auctions?.*$", "", label, flags=re.I).strip()
+        if not city_name or city_name.lower() in excluded:
+            continue
+        cities[city_name] = f"https://www.foreclosureindia.com/bank-auctions/{slug}"
+    if len(cities) < 20:
+        raise RuntimeError(f"City directory yielded only {len(cities)} city routes; refusing to replace the known city list")
+    print(f"Discovered {len(cities)} city routes")
+    return cities
+
+
 def scrape_city(page, city, url):
     """Scrape the city listing and every discoverable pagination page."""
     print(f"Fetching {city} -> {url}")
@@ -223,19 +254,36 @@ def main():
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0.0.0 Safari/537.36"
         )
         page = context.new_page()
-        for city, url in CITIES.items():
+        try:
+            city_routes = discover_city_urls(page)
+        except Exception as e:
+            print(f"City directory discovery failed; using fallback cities: {e}")
+            city_routes = CITIES
+        for index, (city, url) in enumerate(city_routes.items(), 1):
             try:
+                print(f"City {index}/{len(city_routes)}")
                 city_rows = scrape_city(page, city, url)
                 fresh.extend(city_rows)
                 if not city_rows:
-                    errors.append(f"{city}: zero auctions parsed; inspect source markup or access restrictions")
+                    errors.append(f"{city}: zero auctions parsed")
             except Exception as e:
                 errors.append(f"{city}: {e}")
                 print(f"List page error {city}: {e}")
-        # Enrich active listings and old rows without replacing good fields with blanks.
-        to_enrich = {str(x["id"]): x for x in fresh}
-        for old in existing:
-            to_enrich.setdefault(str(old.get("id")), old)
+        # Enrich a bounded batch only: listing discovery should cover all cities,
+        # while detail-page visits are slower and are prioritised for new records.
+        old_ids = set(existing_by_id)
+        new_rows = [x for x in fresh if str(x.get("id")) not in old_ids]
+        needs_enrichment = [x for x in fresh if not x.get("property_address") or not x.get("notice_url")]
+        selected = []
+        seen_enrichment = set()
+        for row in new_rows + needs_enrichment:
+            rid = str(row.get("id"))
+            if rid not in seen_enrichment:
+                selected.append(row)
+                seen_enrichment.add(rid)
+            if len(selected) >= 60:
+                break
+        to_enrich = {str(x["id"]): x for x in selected}
         for idx, listing in enumerate(to_enrich.values(), 1):
             old = existing_by_id.get(str(listing["id"]), {})
             try:
