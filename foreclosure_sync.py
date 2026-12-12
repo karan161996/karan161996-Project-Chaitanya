@@ -119,6 +119,18 @@ def parse_detail(page, listing):
             result["property_address"] = address
             result["locality"] = address
             result["location_source"] = "bank_notice_pdf" if source and notice_text else source
+        # Buyer-critical fields copied from the published detail page.
+        def next_line(label):
+            lines = [clean_line(x) for x in text.splitlines()]
+            for i, line in enumerate(lines[:-1]):
+                if line.lower() == label.lower():
+                    return lines[i + 1]
+            return ""
+        result["bank"] = next_line("Institution")
+        result["emd_text"] = next_line("EMD")
+        result["application_deadline"] = next_line("Application Submission Deadline")
+        result["inspection_window"] = next_line("Inspection Date and Time")
+        result["auction_datetime"] = next_line("Auction Date Time")
         result["detail_description"] = text[:8000]
         if notice_text:
             result["notice_text_excerpt"] = notice_text[:12000]
@@ -135,26 +147,19 @@ def discover_city_urls(page):
         raise RuntimeError(f"City directory returned HTTP {response.status}")
     soup = BeautifulSoup(page.content(), "html.parser")
     cities = {}
-    excluded = {"cities", "states", "districts", "banks", "vehicles", "gold", "liquidation"}
+    target_slugs = {"bengaluru": "Bengaluru", "new-delhi": "New Delhi"}
     for a in soup.select("a[href]"):
         href = urljoin(BASE, a.get("href", "")).split("#", 1)[0].rstrip("/")
         match = re.search(r"/bank-auctions/([a-z0-9-]+)/?$", href, re.I)
-        label = clean_line(a.get_text(" ", strip=True))
-        if not match or not label:
+        if not match:
             continue
         slug = match.group(1).lower()
-        if slug in excluded or slug in {"all", "search"}:
-            continue
-        # Directory labels normally read "City bank auctions State".
-        city_name = re.sub(r"\s+bank\s+auctions?.*$", "", label, flags=re.I).strip()
-        if not city_name or city_name.lower() in excluded:
-            continue
-        cities[city_name] = f"https://www.foreclosureindia.com/bank-auctions/{slug}"
-    if len(cities) < 20:
-        raise RuntimeError(f"City directory yielded only {len(cities)} city routes; refusing to replace the known city list")
-    print(f"Discovered {len(cities)} city routes")
+        if slug in target_slugs:
+            cities[target_slugs[slug]] = f"https://www.foreclosureindia.com/bank-auctions/{slug}"
+    if len(cities) != 2:
+        raise RuntimeError(f"City directory returned {len(cities)}/2 required city routes; using known city URLs")
+    print(f"Confirmed target cities: {', '.join(cities.keys())}")
     return cities
-
 
 def scrape_city(page, city, url):
     """Scrape the city listing and every discoverable pagination page."""
