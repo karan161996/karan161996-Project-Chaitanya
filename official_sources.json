@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "scope": ["Bengaluru", "New Delhi"],
+  "sources": [
+    {
+      "id": "baanknet",
+      "name": "BAANKNET / PSB Alliance",
+      "url": "https://baanknet.com/",
+      "category": "public_sector_bank_sarfaesi_auctions",
+      "collection": "api_or_feed_access_requested",
+      "commercial_reuse": "written_permission_required",
+      "automation": "hold_until_authorised",
+      "priority": 1
+    },
+    {
+      "id": "ibbi-liquidation",
+      "name": "Insolvency and Bankruptcy Board of India - Liquidation Auction Notices",
+      "url": "https://ibbi.gov.in/liquidation-auction-notices/lists",
+      "category": "ibc_liquidation_asset_sales",
+      "collection": "automated_research_candidate_index",
+      "commercial_reuse": "review_website_copyright_policy_and_notice_rights",
+      "automation": "research_only_not_public_feed",
+      "priority": 2
+    },
+    {
+      "id": "bda",
+      "name": "Bangalore Development Authority e-Auction",
+      "url": "https://eauctions.bdakarnataka.in/",
+      "secondary_url": "https://bdakarnataka.in/e-auction",
+      "category": "government_land_and_site_disposals",
+      "collection": "official_notice_and_site_map_review",
+      "commercial_reuse": "review_notice_terms_before_redistribution",
+      "automation": "manual_notice_ingestion_pending_portal_review",
+      "priority": 3
+    },
+    {
+      "id": "dda",
+      "name": "Delhi Development Authority e-Auction",
+      "url": "https://dda.gov.in/landdisposal-eauction",
+      "auction_portal": "https://ddaland.etender.sbi/",
+      "category": "government_property_disposals",
+      "collection": "official_notice_ingestion",
+      "commercial_reuse": "review_notice_terms_before_redistribution",
+      "automation": "manual_notice_ingestion_pending_portal_review",
+      "priority": 3
+    },
+    {
+      "id": "nic-eauction",
+      "name": "NIC eAuction India",
+      "url": "https://eauction.gov.in/",
+      "category": "government_asset_auctions",
+      "collection": "portal_search_and_notice_review",
+      "commercial_reuse": "review_portal_policy_and_department_notice_terms",
+      "automation": "manual_or_authorised_feed_pending",
+      "priority": 4
+    },
+    {
+      "id": "drt",
+      "name": "Debt Recovery Tribunal / e-DRT notices",
+      "url": "https://cis.drt.gov.in/",
+      "category": "recovery_tribunal_sale_notices",
+      "collection": "official_order_and_notice_research",
+      "commercial_reuse": "review_each_notice_and_portal_policy",
+      "automation": "manual_discovery_pending",
+      "priority": 5
+    },
+    {
+      "id": "central-bank",
+      "name": "Central Bank of India e-Auction",
+      "url": "https://www.centralbank.bank.in/en/e-auction",
+      "category": "bank_sarfaesi_auction_notices",
+      "collection": "direct_bank_notice",
+      "commercial_reuse": "obtain_or_confirm_permission_for_bulk_reuse",
+      "automation": "review_terms_and_test",
+      "priority": 6
+    },
+    {
+      "id": "union-bank",
+      "name": "Union Bank of India auction properties",
+      "url": "https://www.unionbankofindia.bank.in/auction-property/view-auction-property.aspx",
+      "category": "bank_sarfaesi_auction_notices",
+      "collection": "direct_bank_notice",
+      "commercial_reuse": "obtain_or_confirm_permission_for_bulk_reuse",
+      "automation": "review_terms_and_test",
+      "priority": 6
+    },
+    {
+      "id": "sbi",
+      "name": "State Bank of India auction notices",
+      "url": "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions",
+      "category": "bank_sarfaesi_auction_notices",
+      "collection": "direct_bank_notice",
+      "commercial_reuse": "obtain_or_confirm_permission_for_bulk_reuse",
+      "automation": "review_terms_and_test",
+      "priority": 6
+    },
+    {
+      "id": "pnb",
+      "name": "Punjab National Bank e-Auction",
+      "url": "https://www.pnb.bank.in/EAuction.aspx",
+      "category": "bank_sarfaesi_auction_notices",
+      "collection": "direct_bank_notice",
+      "commercial_reuse": "obtain_or_confirm_permission_for_bulk_reuse",
+      "automation": "review_terms_and_test",
+      "priority": 6
+    },
+    {
+      "id": "bob",
+      "name": "Bank of Baroda e-Auction",
+      "url": "https://bankofbaroda.bank.in/e-auction",
+      "category": "bank_sarfaesi_auction_notices",
+      "collection": "direct_bank_notice",
+      "commercial_reuse": "obtain_or_confirm_permission_for_bulk_reuse",
+      "automation": "review_terms_and_test",
+      "priority": 6
+    }
+  ]
+}
