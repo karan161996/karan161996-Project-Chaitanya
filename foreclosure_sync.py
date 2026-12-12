@@ -131,7 +131,7 @@ def parse_detail(page, listing):
         result["contact_details"] = next_line("Contact Details")
         # Keep the source's full contact line and separately expose phone numbers.
         contact_line = result["contact_details"]
-        result["contact_phones"] = list(dict.fromkeys(re.findall(r"(?<!\\d)(?:\\+91[\\s-]?)?[6-9]\\d{9}(?!\\d)", contact_line)))
+        result["contact_phones"] = list(dict.fromkeys(re.findall(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)", contact_line)))
         result["emd_text"] = next_line("EMD")
         result["application_deadline"] = next_line("Application Submission Deadline")
         result["inspection_window"] = next_line("Inspection Date and Time")
