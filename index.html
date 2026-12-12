@@ -282,7 +282,7 @@
     <div id="diligenceModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 bg-black/80"><div class="bg-[#111827] border border-[#1F2937] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
       <div class="flex justify-between"><div><h2 id="diligenceTitle" class="font-bold text-white">Buyer diligence</h2><p id="diligenceSubtitle" class="text-xs text-slate-400"></p></div><button id="closeDiligenceBtn" class="text-white">×</button></div>
       <p class="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Check items only after your own verification. This app does not verify title, EC, possession, litigation or dues.</p><div id="diligenceChecklist" class="grid sm:grid-cols-2 gap-2"></div>
-      <h3 class="text-xs font-bold text-white border-t border-slate-700 pt-3">Notice intelligence</h3><div id="noticeIntel" class="grid sm:grid-cols-2 gap-2 text-xs text-slate-300"></div><div class="flex gap-3 text-xs"><a id="diligenceNoticeLink" class="text-sky-300 underline" target="_blank">Bank notice PDF</a><a id="diligenceSourceLink" class="text-sky-300 underline" target="_blank">Source listing</a></div>
+      <h3 class="text-xs font-bold text-white border-t border-slate-700 pt-3">Notice intelligence</h3><div id="noticeIntel" class="grid sm:grid-cols-2 gap-2 text-xs text-slate-300"></div><div id="bankContactIntel" class="rounded-lg bg-[#0B1120] border border-slate-700 p-3"></div><div class="flex gap-3 text-xs"><a id="diligenceNoticeLink" class="text-sky-300 underline" target="_blank">Bank notice PDF</a><a id="diligenceSourceLink" class="text-sky-300 underline" target="_blank">Source listing</a></div>
       <h3 class="text-xs font-bold text-white border-t border-slate-700 pt-3">All-in acquisition cost model</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="costInputs">
       <label class="text-[10px] text-slate-400">Bid premium %<input id="costPremium" type="number" value="5" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
       <label class="text-[10px] text-slate-400">Stamp duty %<input id="costStamp" type="number" value="6.6" class="block w-full bg-[#0B1120] p-2 rounded text-white"></label>
@@ -646,7 +646,8 @@
                 longitude: (raw.longitude ?? raw.lng ?? raw.lon) !== undefined && (raw.longitude ?? raw.lng ?? raw.lon) !== '' && Number.isFinite(Number(raw.longitude ?? raw.lng ?? raw.lon)) ? Number(raw.longitude ?? raw.lng ?? raw.lon) : null,
                 maps_url: raw.maps_url || raw.google_maps_url || '',
                 scraped_at: raw.scraped_at || null,
-                bank:raw.bank||'', emd_text:raw.emd_text||'', application_deadline:raw.application_deadline||'',
+                bank:raw.bank||'', bank_branch:raw.bank_branch||'', contact_details:raw.contact_details||'',
+                contact_phones:Array.isArray(raw.contact_phones)?raw.contact_phones:[], emd_text:raw.emd_text||'', application_deadline:raw.application_deadline||'',
                 inspection_window:raw.inspection_window||'', auction_datetime:raw.auction_datetime||'',
                 detail_description:raw.detail_description||'', notice_text_excerpt:raw.notice_text_excerpt||'',
                 detail_checked_at:raw.detail_checked_at||''
@@ -1390,8 +1391,11 @@ ID: 2489155 | New Delhi | Symbolic Possession | 3BHK Flat 140 Sq Mtrs | Reserve:
           const c=rd(WKEY.checks).find(x=>x.id===String(id))?.items||[];
           document.getElementById('diligenceChecklist').innerHTML=checkLabels.map((v,i)=>'<label class="flex gap-2 bg-[#0B1120] p-2 rounded text-xs text-slate-300"><input type="checkbox" data-ci="'+i+'" '+(c.includes(i)?'checked':'')+'>'+v+'</label>').join('');
           document.querySelectorAll('#diligenceChecklist input').forEach(el=>el.onchange=()=>{let a=rd(WKEY.checks).filter(x=>x.id!==String(id));a.push({id:String(id),items:[...document.querySelectorAll('#diligenceChecklist input:checked')].map(x=>+x.dataset.ci)});wr(WKEY.checks,a);renderWorkspace();});
-          const fields=[['Bank',d.bank],['EMD',d.emd_text],['Application deadline',d.application_deadline],['Inspection',d.inspection_window],['Auction date/time',d.auction_datetime||d.auction_date],['Address',d.property_address||d.locality],['Detail checked',d.detail_checked_at],['Possession stated',d.possession]];
+          const fields=[['Bank',d.bank],['Bank branch',d.bank_branch],['EMD',d.emd_text],['Application deadline',d.application_deadline],['Inspection',d.inspection_window],['Auction date/time',d.auction_datetime||d.auction_date],['Address',d.property_address||d.locality],['Detail checked',d.detail_checked_at],['Possession stated',d.possession]];
           document.getElementById('noticeIntel').innerHTML=fields.map(([k,v])=>'<div class="bg-[#0B1120] p-2 rounded"><span class="text-slate-500">'+k+'</span><div>'+(v||'Not present in captured source')+'</div></div>').join('');
+          const phoneList=Array.isArray(d.contact_phones)?d.contact_phones:[];
+          const contactBox=document.getElementById('bankContactIntel');
+          if(contactBox) contactBox.innerHTML=d.contact_details?'<div class="text-slate-400 text-[10px] mb-1">Published contact details</div><div class="text-slate-200 text-xs mb-2">'+d.contact_details+'</div>'+phoneList.map(p=>'<a class="inline-block mr-2 mb-1 rounded-lg bg-emerald-600/15 border border-emerald-500/30 px-3 py-2 text-emerald-200 text-xs" href="tel:'+p.replace(/[^0-9+]/g,'')+'">Call '+p+'</a>').join(''):'<span class="text-xs text-slate-500">No branch/officer contact published in the captured source. Open the official notice to check.</span>';
           for(const [id,url] of [['diligenceNoticeLink',d.notice_url],['diligenceSourceLink',d.url]]){const e=document.getElementById(id);e.href=url||'#';e.style.display=url?'inline':'none';}
           document.getElementById('costPremium').value=5;document.getElementById('costStamp').value=6.6;document.getElementById('costReg').value=1;document.getElementById('costLegal').value=50000;document.getElementById('costRepairs').value=0;document.getElementById('costDues').value=0;document.getElementById('costOther').value=0;document.getElementById('costResaleRate').value=d.rate_per_sqft||0;calcBuyerCosts();modal('diligenceModal',true);
         };
