@@ -1,0 +1,36 @@
+name: Official Auction Source Research
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * *' # 08:00 IST daily
+  push:
+    branches: [main]
+    paths:
+      - 'official_source_sync.py'
+      - 'official_sources.json'
+      - '.github/workflows/official-source-research.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies and browser
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+      - name: Collect IBBI official research candidates
+        run: python official_source_sync.py
+      - name: Upload research-only candidate file
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-auction-research-candidates
+          path: official_research_candidates.json
+          retention-days: 7
