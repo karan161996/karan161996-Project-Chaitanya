@@ -3,7 +3,7 @@ import io
 import re
 import time
 from datetime import datetime, timezone
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
@@ -220,40 +220,44 @@ def scrape_city(page, city, url):
             previous = found.get(listing_id, {})
             found[listing_id] = {**previous, **{k: v for k, v in listing.items() if v not in (None, "", [])}}
 
-        # Follow explicit next links and pagination controls. Keep only links
-        # that remain on this city's listing route.
-        city_path = url.rstrip("/").lower()
+        # Follow pagination only within this city's listing route.
+        # ForeclosureIndia may use numeric paths (/city/2), /page/2,
+        # or query parameters (?page=2).
+        base = urlparse(url)
+        city_path = base.path.rstrip("/").lower()
+        base_host = base.netloc.lower()
+
+        def is_city_page(candidate):
+            parsed = urlparse(candidate)
+            if parsed.netloc.lower() != base_host:
+                return False
+            path = parsed.path.rstrip("/").lower()
+            return (
+                path == city_path
+                or re.fullmatch(re.escape(city_path) + r"/\\d+", path) is not None
+                or path.startswith(city_path + "/page/")
+                and bool(re.fullmatch(re.escape(city_path) + r"/page/\\d+", path))
+                or (
+                    path == city_path
+                    and bool(re.search(r"(?:^|&)(?:page|paged|p)=\\d+", parsed.query.lower()))
+                )
+            )
+
         pagination_links = soup.select(
             "a[rel='next'], .pagination a[href], nav[aria-label*='pagination' i] a[href], "
             "ul.pagination a[href], a.page-link[href]"
         )
         for a in pagination_links:
-            href = urljoin(page_url, a.get("href", ""))
-            label = a.get_text(" ", strip=True).lower()
-            parsed_path = href.split("#", 1)[0]
-            if not href.startswith(("http://", "https://")):
-                continue
-            if city_path not in parsed_path.lower():
-                continue
-            if href not in seen_pages and href not in queue:
+            href = urljoin(page_url, a.get("href", "")).split("#", 1)[0]
+            if is_city_page(href) and href not in seen_pages and href not in queue:
                 queue.append(href)
-        # ForeclosureIndia uses plain numeric path pagination, e.g.
-        # /bank-auctions/bengaluru/2 (not only ?page=2 or /page/2).
-        # Inspect every same-host link and accept only the exact city route,
-        # its numeric page suffix, or conventional page query/path forms.
-        from urllib.parse import urlparse
-        base_host = urlparse(url).netloc.lower()
+
+        # Also inspect all links because some pages expose numeric pagination
+        # without semantic pagination classes or rel='next'.
         for a in soup.select("a[href]"):
             href = urljoin(page_url, a.get("href", "")).split("#", 1)[0]
-            parsed = urlparse(href)
-            path = parsed.path.rstrip("/").lower()
-            same_host = parsed.netloc.lower() == base_host
-            numeric_path = re.fullmatch(re.escape(city_path) + r"/\d+", path)
-            conventional_path = path.startswith(city_path + "/page/")
-            query_page = city_path == path and bool(re.search(r"(?:^|&)(?:page|paged|p)=\d+", parsed.query.lower()))
-            if same_host and (numeric_path or conventional_path or query_page):
-                if href not in seen_pages and href not in queue:
-                    queue.append(href)
+            if is_city_page(href) and href not in seen_pages and href not in queue:
+                queue.append(href)
 
     print(f"  {city}: {len(found)} unique auction IDs across {len(seen_pages)} page(s)")
     return list(found.values())
