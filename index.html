@@ -280,6 +280,20 @@
         </div>
     </footer>
 
+    <!-- GOOGLE MAPS PROPERTY LOCATION MODAL -->
+    <div id="mapModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
+      <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[94vh]">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#0B1120] border-b border-[#1F2937] flex items-center justify-between gap-3"><div class="min-w-0"><h2 id="mapModalTitle" class="text-sm font-bold text-white">Property location</h2><p id="mapModalSubtitle" class="text-[11px] text-slate-400 mt-0.5">Auction listing</p></div><button id="closeMapModalBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close map"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <div class="p-3 sm:p-4 space-y-3 overflow-y-auto">
+          <div class="flex flex-col sm:flex-row gap-2"><input id="mapQueryInput" type="text" class="min-w-0 flex-1 rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-sky-500 px-3 py-2.5 text-xs text-white outline-none" placeholder="Enter exact property address, landmark or coordinates"><button id="updateMapPinBtn" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Search map</button></div>
+          <div id="mapLocationQuality" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><div class="inline-flex p-1 rounded-xl bg-[#0B1120] border border-[#1F2937]"><button id="mapTypeStandardBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white">Map</button><button id="mapTypeSatelliteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400">Satellite</button></div><div class="flex flex-wrap gap-2 text-xs"><a id="openGmapsAppLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg border border-[#334155] text-sky-300">Open in Google Maps ↗</a><a id="gmapsDirectionsLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg border border-[#334155] text-slate-200">Directions ↗</a></div></div>
+          <div class="rounded-xl overflow-hidden border border-[#334155] bg-[#0B1120]"><iframe id="googleMapsIframe" title="Auction property map" src="about:blank" class="w-full h-[55vh] min-h-[300px]" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">Map pins are search results, not a legal survey or confirmed parcel boundary. Verify the full address, plot number and site location against the bank auction notice and title documents before bidding.</p>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= MODAL 1: SARFAESI FLIP & ROI CALCULATOR ================= -->
     <div id="calcModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
         <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
@@ -610,6 +624,12 @@
                 benchmark_rate: benchmark,
                 discountPct,
                 possession: normalizePossession(raw.possession),
+                // Prefer structured notice/feed location fields. Never invent coordinates.
+                property_address: raw.property_address || raw.address || raw.full_address || '',
+                locality: raw.locality || raw.neighbourhood || raw.neighborhood || '',
+                latitude: (raw.latitude ?? raw.lat) !== undefined && (raw.latitude ?? raw.lat) !== '' && Number.isFinite(Number(raw.latitude ?? raw.lat)) ? Number(raw.latitude ?? raw.lat) : null,
+                longitude: (raw.longitude ?? raw.lng ?? raw.lon) !== undefined && (raw.longitude ?? raw.lng ?? raw.lon) !== '' && Number.isFinite(Number(raw.longitude ?? raw.lng ?? raw.lon)) ? Number(raw.longitude ?? raw.lng ?? raw.lon) : null,
+                maps_url: raw.maps_url || raw.google_maps_url || '',
                 scraped_at: raw.scraped_at || null
             };
         }
@@ -664,6 +684,56 @@
         }
 
         document.getElementById('refreshFeedBtn').addEventListener('click', () => loadLiveListings(true));
+
+        // ================= GOOGLE MAPS: NOTICE-LED PROPERTY LOCATION =================
+        const mapModal = document.getElementById('mapModal');
+        const mapQueryInput = document.getElementById('mapQueryInput');
+        const googleMapsIframe = document.getElementById('googleMapsIframe');
+        let currentMapType = 'm';
+
+        function getMapTarget(deal) {
+            if (Number.isFinite(deal.latitude) && Number.isFinite(deal.longitude)) return { query: deal.latitude + ',' + deal.longitude, quality: 'Coordinates supplied in listing data. Confirm the pin against the auction notice; it is not a cadastral boundary.' };
+            const address = String(deal.property_address || '').trim();
+            const locality = String(deal.locality || '').trim();
+            const explicit = [address, locality].filter(Boolean).join(', ');
+            if (explicit) return { query: explicit + ', ' + deal.city + ', India', quality: 'Address/locality supplied as structured listing data. Google Maps search placement is not independently verified; compare it with the bank notice.' };
+            const raw = String(deal.raw_description || '');
+            const cleaned = raw.replace(/\b\d+(?:\.\d+)?\s*(?:m|mtrs?|ft|feet)?\s*[x×]\s*\d+(?:\.\d+)?\s*(?:m|mtrs?|ft|feet)?\b/gi, ' ').replace(/~?\s*\b[\d,.]+\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\.?\s*yds?|sqyd|sq\.?\s*mtrs?|sq\.?\s*m|sqm|guntas?|acres?)\b/gi, ' ').replace(/\b(?:measuring|totally|total|area|extent|about|having|bearing|residential|commercial|industrial|property|auction|reserve|price|physical|symbolic|possession|flat|plot|site|house|shop|land|building|bhk)\b/gi, ' ').replace(/[()[\]|,;:.\/]+/g, ' ').replace(/\s+/g, ' ').trim();
+            const hasStreetClue = /\b(?:road|rd|street|st|layout|nagar|colony|village|cross|main|sector|phase|ward|extension|enclave|locality|near)\b/i.test(raw);
+            if (cleaned.length >= 5 && hasStreetClue) return { query: cleaned + ', ' + deal.city + ', India', quality: 'Approximate search from locality clues in the auction description. Check the bank notice for the exact property address and plot number.' };
+            return { query: deal.city + ', India', quality: 'Only the city is available in the listing. This is a city-level map, NOT the property location. Add the exact address or coordinates from the auction notice to improve it.' };
+        }
+
+        function updateMapEmbed(query, mapType = currentMapType) {
+            const cleanQuery = String(query || '').trim();
+            if (!cleanQuery) return;
+            currentMapType = mapType;
+            const encoded = encodeURIComponent(cleanQuery);
+            googleMapsIframe.src = 'https://maps.google.com/maps?q=' + encoded + '&t=' + mapType + '&z=16&ie=UTF8&iwloc=&output=embed';
+            document.getElementById('openGmapsAppLink').href = 'https://www.google.com/maps/search/?api=1&query=' + encoded;
+            document.getElementById('gmapsDirectionsLink').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encoded;
+            document.getElementById('mapTypeStandardBtn').className = mapType === 'm' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400';
+            document.getElementById('mapTypeSatelliteBtn').className = mapType === 'k' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400';
+        }
+
+        window.openMapModal = function(id) {
+            const deal = auctions.find(a => String(a.id) === String(id));
+            if (!deal) return;
+            const target = getMapTarget(deal);
+            document.getElementById('mapModalTitle').textContent = 'Listing #' + deal.id + ' • ' + deal.assetType;
+            document.getElementById('mapModalSubtitle').textContent = deal.city + ' • Reserve: ' + formatINR(deal.reserve_inr);
+            mapQueryInput.value = target.query;
+            document.getElementById('mapLocationQuality').textContent = target.quality;
+            updateMapEmbed(target.query, 'm');
+            mapModal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+        document.getElementById('updateMapPinBtn').addEventListener('click', () => updateMapEmbed(mapQueryInput.value, currentMapType));
+        mapQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') updateMapEmbed(mapQueryInput.value, currentMapType); });
+        document.getElementById('mapTypeStandardBtn').addEventListener('click', () => updateMapEmbed(mapQueryInput.value, 'm'));
+        document.getElementById('mapTypeSatelliteBtn').addEventListener('click', () => updateMapEmbed(mapQueryInput.value, 'k'));
+        document.getElementById('closeMapModalBtn').addEventListener('click', () => mapModal.classList.add('hidden'));
+        mapModal.addEventListener('click', e => { if (e.target === mapModal) mapModal.classList.add('hidden'); });
 
         // ================= UTILITIES =================
         function formatINR(amount) {
@@ -857,7 +927,9 @@
                         </td>
                         <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-1.5">
-                                <button type="button" onclick="openCalcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer">
+                                <button type="button" onclick="openMapModal('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-semibold cursor-pointer" title="Inspect property location on Google Maps"><i data-lucide="map-pin" class="w-3 h-3"></i><span>Map</span></button>
+                                <button type="button" onclick="openMapModal('${item.id}')" class="py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Map</span></button>
+                            <button type="button" onclick="openCalcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer">
                                     Flip Calc
                                 </button>
                                 <button type="button" onclick="openEcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors cursor-pointer">
