@@ -172,7 +172,7 @@ def scrape_city(page, city, url):
     queue = [url]
     seen_pages = set()
     found = {}
-    max_pages = 40
+    max_pages = 500
 
     while queue and len(seen_pages) < max_pages:
         page_url = queue.pop(0)
@@ -237,11 +237,21 @@ def scrape_city(page, city, url):
                 continue
             if href not in seen_pages and href not in queue:
                 queue.append(href)
-        # Also inspect all same-route links with page parameters / page path.
+        # ForeclosureIndia uses plain numeric path pagination, e.g.
+        # /bank-auctions/bengaluru/2 (not only ?page=2 or /page/2).
+        # Inspect every same-host link and accept only the exact city route,
+        # its numeric page suffix, or conventional page query/path forms.
+        from urllib.parse import urlparse
+        base_host = urlparse(url).netloc.lower()
         for a in soup.select("a[href]"):
-            href = urljoin(page_url, a.get("href", ""))
-            lower = href.lower()
-            if city_path in lower and (re.search(r"[?&](?:page|paged|p)=\d+", lower) or re.search(r"/page/\d+", lower)):
+            href = urljoin(page_url, a.get("href", "")).split("#", 1)[0]
+            parsed = urlparse(href)
+            path = parsed.path.rstrip("/").lower()
+            same_host = parsed.netloc.lower() == base_host
+            numeric_path = re.fullmatch(re.escape(city_path) + r"/\d+", path)
+            conventional_path = path.startswith(city_path + "/page/")
+            query_page = city_path == path and bool(re.search(r"(?:^|&)(?:page|paged|p)=\d+", parsed.query.lower()))
+            if same_host and (numeric_path or conventional_path or query_page):
                 if href not in seen_pages and href not in queue:
                     queue.append(href)
 
