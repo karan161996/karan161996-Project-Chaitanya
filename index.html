@@ -615,6 +615,8 @@
                 id: String(raw.id || Math.floor(2480000 + Math.random() * 90000)),
                 city,
                 url: raw.url || `https://www.foreclosureindia.com/auction/${city.toLowerCase().replace(/\s+/g, '-')}/${raw.id}/`,
+                notice_url: raw.notice_url || '',
+                location_source: raw.location_source || '',
                 raw_description: desc,
                 assetType,
                 auction_date: raw.auction_date || 'Check Notice',
@@ -696,7 +698,7 @@
             const address = String(deal.property_address || '').trim();
             const locality = String(deal.locality || '').trim();
             const explicit = [address, locality].filter(Boolean).join(', ');
-            if (explicit) return { query: explicit + ', ' + deal.city + ', India', quality: 'Address/locality supplied as structured listing data. Google Maps search placement is not independently verified; compare it with the bank notice.' };
+            if (explicit) return { query: explicit + ', ' + deal.city + ', India', quality: (deal.location_source === 'bank_notice_pdf' ? 'Location extracted from the linked bank notice PDF. Google Maps search placement is still approximate; verify the exact parcel in the notice.' : 'Address/locality extracted from the auction detail page. Google Maps search placement is not independently verified; compare it with the bank notice.') };
             const raw = String(deal.raw_description || '');
             const cleaned = raw.replace(/\b\d+(?:\.\d+)?\s*(?:m|mtrs?|ft|feet)?\s*[x×]\s*\d+(?:\.\d+)?\s*(?:m|mtrs?|ft|feet)?\b/gi, ' ').replace(/~?\s*\b[\d,.]+\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\.?\s*yds?|sqyd|sq\.?\s*mtrs?|sq\.?\s*m|sqm|guntas?|acres?)\b/gi, ' ').replace(/\b(?:measuring|totally|total|area|extent|about|having|bearing|residential|commercial|industrial|property|auction|reserve|price|physical|symbolic|possession|flat|plot|site|house|shop|land|building|bhk)\b/gi, ' ').replace(/[()[\]|,;:.\/]+/g, ' ').replace(/\s+/g, ' ').trim();
             const hasStreetClue = /\b(?:road|rd|street|st|layout|nagar|colony|village|cross|main|sector|phase|ward|extension|enclave|locality|near)\b/i.test(raw);
@@ -976,7 +978,7 @@
                         <div class="grid grid-cols-3 gap-2 pt-1">
                             <button type="button" onclick="openCalcModal('${item.id}')" class="py-2 rounded-xl bg-slate-800 text-slate-200 text-[11px] font-semibold cursor-pointer">Flip Calc</button>
                             <button type="button" onclick="openEcModal('${item.id}')" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer">EC Check</button>
-                            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-[#0B1120] border border-slate-700 text-sky-400 text-[11px] font-semibold text-center">Notice ↗</a>
+                            <a href="${item.notice_url || item.url}" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-[#0B1120] border border-slate-700 text-sky-400 text-[11px] font-semibold text-center">${item.notice_url ? 'Bank PDF ↗' : 'Notice ↗'}</a>
                         </div>
                     </div>
                 `;
