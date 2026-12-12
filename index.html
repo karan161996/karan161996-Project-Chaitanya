@@ -853,6 +853,15 @@
             return list;
         }
 
+        function getListingFreshness(item) {
+            const auctionMs = Date.parse(item.auction_date || '');
+            if (Number.isFinite(auctionMs) && auctionMs < Date.now()) return {label:'Auction date passed — confirm outcome',tone:'text-rose-300'};
+            const scrapedMs = Date.parse(item.scraped_at || '');
+            if (Number.isFinite(scrapedMs) && Date.now()-scrapedMs > 48*60*60*1000) return {label:'Feed older than 48h',tone:'text-amber-300'};
+            if (!item.scraped_at) return {label:'Source timestamp unavailable',tone:'text-slate-400'};
+            return {label:'Recently synced · verify with notice',tone:'text-emerald-300'};
+        }
+
         function renderApp() {
             document.getElementById('headerBlrCount').textContent = `BLR: ${auctions.filter(a => a.city === 'Bengaluru').length}`;
             document.getElementById('headerDelCount').textContent = `DEL: ${auctions.filter(a => a.city === 'New Delhi').length}`;
@@ -941,6 +950,7 @@
                         </td>
                         <td class="py-3.5 px-4 align-top whitespace-nowrap text-xs font-semibold text-slate-300 tabular-nums">
                             ${item.auction_date}
+                            <div class="text-[10px] ${getListingFreshness(item).tone} mt-1">${getListingFreshness(item).label}</div>
                         </td>
                         <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-1.5">
