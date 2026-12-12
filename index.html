@@ -153,7 +153,7 @@
                     <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
                 </div>
                 <p id="kpiPhysicalCount" class="text-2xl font-extrabold text-white tabular-nums">0</p>
-                <p class="text-[11px] text-slate-500 mt-1">Bank holds keys (Low risk)</p>
+                <p class="text-[11px] text-slate-500 mt-1">Listings stating physical possession</p>
             </div>
         </section>
 
@@ -239,8 +239,8 @@
                             <th class="py-3 px-4">Asset & Normalized Area</th>
                             <th class="py-3 px-4">Possession</th>
                             <th class="py-3 px-4 text-right">Reserve Price</th>
-                            <th class="py-3 px-4 text-right">Implied vs Mkt ₹/sf</th>
-                            <th class="py-3 px-4 text-center">Est. Discount</th>
+                            <th class="py-3 px-4 text-right">Reserve / Sq Ft</th>
+                            <th class="py-3 px-4 text-center">Research Status</th>
                             <th class="py-3 px-4">Auction Date</th>
                             <th class="py-3 px-4 text-right">Actions</th>
                         </tr>
@@ -577,22 +577,8 @@
             return 'Plot';
         }
 
-        function getBenchmarkRate(city, assetType) {
-            const isDelhi = /delhi/i.test(city || '');
-            if (isDelhi) {
-                if (assetType === 'Flat') return 12000;
-                if (assetType === 'Plot' || assetType === 'Site') return 14000;
-                if (assetType === 'Shop/Commercial') return 16000;
-                if (assetType === 'Industrial') return 5500;
-                return 11500; // House / Land & Building
-            } else {
-                if (assetType === 'Flat') return 7500;
-                if (assetType === 'Plot' || assetType === 'Site') return 5500;
-                if (assetType === 'Shop/Commercial') return 9500;
-                if (assetType === 'Industrial') return 1800;
-                return 6200; // House / Land & Building
-            }
-        }
+        // Do not publish estimated discounts until verified locality-level comparables exist.
+        function getBenchmarkRate() { return null; }
 
         function normalizePossession(val = '') {
             const v = String(val).toLowerCase();
@@ -820,7 +806,7 @@
                 if (filters.type !== 'All' && item.assetType !== filters.type) return false;
                 if (item.reserve_inr > filters.maxBudget) return false;
                 if (q) {
-                    const hay = `${item.id} ${item.city} ${item.assetType} ${item.raw_description} ${item.possession}`.toLowerCase();
+                    const hay = `${item.id} ${item.city} ${item.assetType} ${item.raw_description} ${item.possession} ${item.property_address || ''} ${item.locality || ''} ${item.detail_description || ''}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -889,11 +875,9 @@
                     ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
                     : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
 
-                const discBadge = item.discountPct !== null
-                    ? (item.discountPct > 0
-                        ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">-${item.discountPct}%</span>`
-                        : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">+${Math.abs(item.discountPct)}%</span>`)
-                    : `<span class="text-xs text-slate-500">--</span>`;
+                const readyCount = [Boolean(item.property_address || item.locality), Boolean(item.notice_url), Boolean(item.area_sqft), Boolean(item.auction_date && item.auction_date !== 'Check Notice')].filter(Boolean).length;
+                const readyLabel = readyCount === 4 ? 'Strong' : readyCount >= 2 ? 'Partial' : 'Limited';
+                const readyStyle = readyCount === 4 ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : readyCount >= 2 ? 'text-amber-300 bg-amber-500/10 border-amber-500/30' : 'text-slate-300 bg-slate-800 border-slate-700';
 
                 return `
                     <tr class="hover:bg-[#1F2937]/40 transition-colors">
@@ -919,10 +903,10 @@
                         </td>
                         <td class="py-3.5 px-4 align-top text-right whitespace-nowrap tabular-nums">
                             <div class="text-xs font-bold text-white">${formatRate(item.rate_per_sqft)} / sf</div>
-                            <div class="text-[10px] text-slate-500">Est. Mkt: ${formatRate(item.benchmark_rate)}/sf</div>
+                            <div class="text-[10px] text-slate-500">Calculated from reserve & area</div>
                         </td>
                         <td class="py-3.5 px-4 align-top text-center whitespace-nowrap tabular-nums">
-                            ${discBadge}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ${readyStyle}">${readyLabel} · ${readyCount}/4</span>
                         </td>
                         <td class="py-3.5 px-4 align-top whitespace-nowrap text-xs font-semibold text-slate-300 tabular-nums">
                             ${item.auction_date}
