@@ -146,7 +146,7 @@ def discover_city_urls(page):
         if slug in excluded or slug in {"all", "search"}:
             continue
         # Directory labels normally read "City bank auctions State".
-        city_name = re.sub(r"\\s+bank\\s+auctions?.*$", "", label, flags=re.I).strip()
+        city_name = re.sub(r"\s+bank\s+auctions?.*$", "", label, flags=re.I).strip()
         if not city_name or city_name.lower() in excluded:
             continue
         cities[city_name] = f"https://www.foreclosureindia.com/bank-auctions/{slug}"
