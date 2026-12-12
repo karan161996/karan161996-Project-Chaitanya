@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuctionPulse India — SARFAESI Bank Auction Intelligence</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0B1120',
+                        card: '#111827',
+                        borderDark: '#1F2937',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #0B1120;
+            color: #F8FAFC;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4B5563;
+        }
+        input[type="range"] {
+            accent-color: #10B981;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="bg-[#0B1120]/95 backdrop-blur-md border-b border-[#1F2937] sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Live Feed Status Indicator -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                    <i data-lucide="activity" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">AuctionPulse India</h1>
+                        <!-- Dynamic Live Feed Status Badge -->
+                        <span id="feedStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span id="feedStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                            <span id="feedStatusText">Connecting to feed...</span>
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-400 tabular-nums mt-0.5">
+                        <span id="headerBlrCount">BLR: 0</span>
+                        <span class="text-slate-600">•</span>
+                        <span id="headerDelCount">DEL: 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="refreshFeedBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-[#1F2937] text-slate-200 border border-[#1F2937] transition-colors cursor-pointer" title="Re-fetch ./listings.json">
+                    <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span class="hidden sm:inline">↻ Refresh Feed</span>
+                    <span class="sm:hidden">Refresh</span>
+                </button>
+
+                <button id="openImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-[#1F2937] text-slate-200 border border-[#1F2937] transition-colors cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span class="hidden md:inline">+ Import Alerts</span>
+                    <span class="md:hidden">Import</span>
+                </button>
+
+                <button id="exportLeadsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-[#1F2937] text-slate-300 border border-[#1F2937] transition-colors cursor-pointer" title="Export captured leads to CSV">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span class="hidden lg:inline">Export Leads CSV</span>
+                    <span id="leadsCountBadge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-emerald-400 tabular-nums">0</span>
+                </button>
+
+                <button id="headerProBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/30 transition-colors cursor-pointer">
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                    <span>Go Pro <span class="hidden sm:inline">(₹1,499/mo)</span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+        <!-- 1. KPI STRIP -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4">
+                <div class="flex items-center justify-between text-slate-400 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider">Total Active Deals</span>
+                    <i data-lucide="layers" class="w-4 h-4 text-slate-500"></i>
+                </div>
+                <p id="kpiTotalCount" class="text-2xl font-extrabold text-white tabular-nums">0</p>
+                <p id="kpiTotalSub" class="text-[11px] text-slate-500 mt-1">Matching active filters</p>
+            </div>
+
+            <div class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4">
+                <div class="flex items-center justify-between text-slate-400 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider">Median ₹ / Sq Ft</span>
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-400"></i>
+                </div>
+                <p id="kpiMedianRate" class="text-2xl font-extrabold text-white tabular-nums">₹0</p>
+                <p class="text-[11px] text-slate-500 mt-1">Normalized across all units</p>
+            </div>
+
+            <div class="bg-[#111827] rounded-2xl border border-emerald-500/25 p-4">
+                <div class="flex items-center justify-between text-emerald-400 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider">Lowest ₹ / Sq Ft</span>
+                    <i data-lucide="trending-down" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <p id="kpiLowestRate" class="text-2xl font-extrabold text-emerald-400 tabular-nums">₹0</p>
+                <p id="kpiLowestSub" class="text-[11px] text-slate-400 mt-1 truncate">--</p>
+            </div>
+
+            <div class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4">
+                <div class="flex items-center justify-between text-slate-400 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider">Physical Possession</span>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <p id="kpiPhysicalCount" class="text-2xl font-extrabold text-white tabular-nums">0</p>
+                <p class="text-[11px] text-slate-500 mt-1">Bank holds keys (Low risk)</p>
+            </div>
+        </section>
+
+        <!-- 2. MULTI-CRITERIA FILTER BAR -->
+        <section class="bg-[#111827] rounded-2xl border border-[#1F2937] p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <!-- Left Toggles: City & Possession -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="inline-flex p-1 bg-[#0B1120] rounded-xl border border-[#1F2937]">
+                        <button type="button" data-city="All" class="city-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer">All</button>
+                        <button type="button" data-city="Bengaluru" class="city-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer">Bengaluru</button>
+                        <button type="button" data-city="New Delhi" class="city-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer">New Delhi</button>
+                    </div>
+
+                    <div class="inline-flex p-1 bg-[#0B1120] rounded-xl border border-[#1F2937]">
+                        <button type="button" data-poss="All" class="poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-white transition-all cursor-pointer">All</button>
+                        <button type="button" data-poss="Physical" class="poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-all cursor-pointer">Physical Only (Safe)</button>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Search, Asset Type, Sort -->
+                <div class="flex flex-wrap items-center gap-2.5 flex-1 xl:justify-end">
+                    <div class="relative flex-1 sm:flex-initial sm:w-52">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="searchInput" type="text" placeholder="Search ID, description..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 text-xs text-white placeholder-slate-500 outline-none transition-colors" />
+                    </div>
+
+                    <select id="typeFilter" class="px-3 py-2 rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 text-xs font-semibold text-slate-200 outline-none cursor-pointer">
+                        <option value="All">All Asset Types</option>
+                        <option value="Flat">Flat</option>
+                        <option value="Plot">Plot</option>
+                        <option value="Land & Building">Land & Building</option>
+                        <option value="Individual House">Individual House</option>
+                        <option value="Industrial">Industrial</option>
+                        <option value="Shop/Commercial">Shop / Commercial</option>
+                        <option value="Site">Site</option>
+                    </select>
+
+                    <select id="sortSelect" class="px-3 py-2 rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 text-xs font-semibold text-slate-200 outline-none cursor-pointer">
+                        <option value="rate_asc">Cheapest ₹/Sq Ft</option>
+                        <option value="discount_desc">Highest Discount %</option>
+                        <option value="price_asc">Lowest Reserve Price</option>
+                        <option value="date_asc">Soonest Auction Date</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Max Budget Slider Row -->
+            <div class="pt-3 border-t border-[#1F2937] flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex items-center justify-between sm:w-56 shrink-0">
+                    <label for="budgetSlider" class="text-xs font-semibold text-slate-400">Max Reserve Budget:</label>
+                    <span id="budgetLabel" class="text-xs font-extrabold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20 tabular-nums">
+                        Up to ₹4.00 Cr
+                    </span>
+                </div>
+                <div class="flex-1 flex items-center gap-3">
+                    <span class="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">₹10 L</span>
+                    <input id="budgetSlider" type="range" min="1000000" max="40000000" step="500000" value="40000000" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+                    <span class="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">₹4.0 Cr</span>
+                </div>
+                <button id="resetFiltersBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-white underline underline-offset-2 shrink-0 self-end sm:self-center cursor-pointer">
+                    Reset All
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. DEAL SCREENER TABLE (DESKTOP) & CARDS (MOBILE) -->
+        <section class="bg-[#111827] rounded-2xl border border-[#1F2937] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#1F2937] flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="table-2" class="w-4 h-4 text-emerald-400"></i>
+                    <h2 class="text-sm font-bold text-white">Live SARFAESI Bank Auction Feed</h2>
+                </div>
+                <span id="resultsMetaText" class="text-xs font-medium text-slate-400 tabular-nums">Showing 0 deals</span>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden lg:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#0B1120]/70 border-b border-[#1F2937] text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">ID & City</th>
+                            <th class="py-3 px-4">Asset & Normalized Area</th>
+                            <th class="py-3 px-4">Possession</th>
+                            <th class="py-3 px-4 text-right">Reserve Price</th>
+                            <th class="py-3 px-4 text-right">Implied vs Mkt ₹/sf</th>
+                            <th class="py-3 px-4 text-center">Est. Discount</th>
+                            <th class="py-3 px-4">Auction Date</th>
+                            <th class="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="desktopTableBody" class="divide-y divide-[#1F2937] text-sm">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div id="mobileCardsContainer" class="lg:hidden divide-y divide-[#1F2937]">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="noResultsState" class="hidden p-12 text-center">
+                <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="filter-x" class="w-6 h-6 text-slate-500"></i>
+                </div>
+                <p class="text-sm font-bold text-white">No auctions match your active filters</p>
+                <p class="text-xs text-slate-400 mt-1">Try expanding your Max Reserve Budget or switching Possession to All.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- LEGAL DISCLAIMER FOOTER -->
+    <footer class="border-t border-[#1F2937] bg-[#0B1120] py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2 text-center sm:text-left">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-300">AuctionPulse India — SARFAESI Bank Auction Intelligence</p>
+                <p class="text-[11px] text-slate-500">Auto-synced via ./listings.json with offline fallback</p>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+                <strong>Legal Disclaimer:</strong> Properties under the SARFAESI Act, 2002 are auctioned strictly on an <em>"As is where is"</em> and <em>"As is what is"</em> basis. Benchmark market rates and discount percentages are indicative estimates. Buyers must independently verify Encumbrance Certificates (EC), title chain, physical possession, and pending municipal dues before depositing EMD.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ================= MODAL 1: SARFAESI FLIP & ROI CALCULATOR ================= -->
+    <div id="calcModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-5 py-4 bg-[#0B1120] border-b border-[#1F2937] flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                        <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-white">SARFAESI Flip & ROI Calculator</h2>
+                        <p id="calcSubtitle" class="text-[11px] text-slate-400">Underwriting Listing #--</p>
+                    </div>
+                </div>
+                <button id="closeCalcModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5">
+                <div class="rounded-xl bg-[#0B1120] border border-[#1F2937] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span id="calcDealTitle" class="font-bold text-white">--</span>
+                        <span id="calcDealMeta" class="text-slate-400 block text-[11px] mt-0.5">--</span>
+                    </div>
+                    <span id="calcPossBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">--</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="calcReservePrice" class="block text-xs font-semibold text-slate-300 mb-1">Reserve Price (₹)</label>
+                        <input id="calcReservePrice" type="number" step="50000" min="100000" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs font-bold text-white tabular-nums outline-none" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label for="calcBidPremium" class="font-semibold text-slate-300">Expected Winning Bid (+%)</label>
+                            <span id="calcBidPremiumVal" class="font-bold text-emerald-400 tabular-nums">5%</span>
+                        </div>
+                        <input id="calcBidPremium" type="range" min="0" max="40" step="1" value="5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-2" />
+                    </div>
+
+                    <div>
+                        <label for="calcStampDuty" class="block text-xs font-semibold text-slate-300 mb-1">Stamp Duty + Registration (%)</label>
+                        <input id="calcStampDuty" type="number" step="0.1" min="1" max="15" value="6.6" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs font-bold text-white tabular-nums outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="calcLegalBuffer" class="block text-xs font-semibold text-slate-300 mb-1">Legal / EC / Clearance Buffer (₹)</label>
+                        <input id="calcLegalBuffer" type="number" step="25000" min="0" value="200000" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs font-bold text-white tabular-nums outline-none" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <div class="flex justify-between text-xs mb-1">
+                            <label for="calcTargetRate" class="font-semibold text-slate-300">Expected Market Resale (₹ / Sq Ft)</label>
+                            <span id="calcTargetRateVal" class="font-bold text-emerald-400 tabular-nums">₹0 / sf</span>
+                        </div>
+                        <input id="calcTargetRate" type="range" min="500" max="25000" step="100" value="6500" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                    <div class="p-3.5 rounded-xl bg-[#0B1120] border border-[#1F2937]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">10% EMD Upfront</span>
+                        <span id="outEmd" class="text-base font-extrabold text-white tabular-nums mt-0.5 block">--</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-[#0B1120] border border-[#1F2937]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Winning Bid</span>
+                        <span id="outWinBid" class="text-base font-extrabold text-white tabular-nums mt-0.5 block">--</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-[#0B1120] border border-[#1F2937]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Landed Cost</span>
+                        <span id="outLanded" class="text-base font-extrabold text-amber-400 tabular-nums mt-0.5 block">--</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-[#0B1120] border border-[#1F2937]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Est. Resale Value</span>
+                        <span id="outResale" class="text-base font-extrabold text-white tabular-nums mt-0.5 block">--</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">Net Profit</span>
+                        <span id="outNetProfit" class="text-base font-extrabold text-emerald-400 tabular-nums mt-0.5 block">--</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">Net ROI (%)</span>
+                        <span id="outRoi" class="text-base font-extrabold text-emerald-400 tabular-nums mt-0.5 block">--%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: EC CHECK & SITE VISIT (₹3,499) ================= -->
+    <div id="ecModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-[#0B1120] border-b border-[#1F2937] flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Request EC Check & Site Visit</h2>
+                    <p class="text-[11px] text-emerald-400 font-semibold">₹3,499 / property • 24-Hr Turnaround</p>
+                </div>
+                <button id="closeEcModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5">
+                <div id="ecFormView" class="space-y-3.5">
+                    <div class="p-3 rounded-xl bg-[#0B1120] border border-[#1F2937] text-xs">
+                        <span class="text-slate-400">Selected Listing:</span>
+                        <strong id="ecListingSummary" class="text-white block mt-0.5">--</strong>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+                        <input id="ecName" type="text" placeholder="e.g. Rajesh Sharma" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp Number *</label>
+                        <input id="ecWhatsapp" type="tel" placeholder="+91 98XXX XXXXX" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+                        <input id="ecEmail" type="email" placeholder="you@company.com" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Target Budget</label>
+                        <select id="ecBudget" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none">
+                            <option value="Under ₹50 L">Under ₹50 Lakhs</option>
+                            <option value="₹50 L – ₹1 Cr" selected>₹50 Lakhs – ₹1 Crore</option>
+                            <option value="₹1 Cr – ₹3 Cr">₹1 Crore – ₹3 Crores</option>
+                            <option value="₹3 Cr+">₹3 Crores+</option>
+                        </select>
+                    </div>
+                    <p id="ecError" class="hidden text-xs text-rose-400 font-medium"></p>
+                    <button id="submitEcBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer">
+                        Book EC Check & Site Visit (₹3,499)
+                    </button>
+                </div>
+
+                <div id="ecConfirmView" class="hidden text-center space-y-4 py-2">
+                    <div class="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
+                        <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Due Diligence Request Logged</h3>
+                        <p class="text-xs text-slate-400 mt-1">Our local auction legal desk will pull the EC & verify physical possession.</p>
+                    </div>
+                    <a id="ecWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>Fast-Track on WhatsApp</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: GO PRO (₹1,499/MO) ================= -->
+    <div id="proModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-[#0B1120] border-b border-[#1F2937] flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Unlock AuctionPulse Pro (₹1,499/mo)</h2>
+                    <p class="text-[11px] text-emerald-400 font-semibold">Instant Physical-Possession Alerts & Bank Notice PDFs</p>
+                </div>
+                <button id="closeProModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+                    <input id="proName" type="text" placeholder="Your name" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp *</label>
+                        <input id="proWhatsapp" type="tel" placeholder="+91 98XXX..." class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Preferred City</label>
+                        <select id="proCity" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none">
+                            <option value="Bengaluru">Bengaluru</option>
+                            <option value="New Delhi">New Delhi</option>
+                            <option value="Both">Both Cities</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Email *</label>
+                    <input id="proEmail" type="email" placeholder="you@domain.com" class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 px-3 py-2 text-xs text-white outline-none" />
+                </div>
+                <p id="proError" class="hidden text-xs text-rose-400 font-medium"></p>
+                <button id="submitProBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer">
+                    Request Instant Pro Access
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 4: + IMPORT ALERTS (REGEX + GEMINI AI) ================= -->
+    <div id="importModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 py-4 bg-[#0B1120] border-b border-[#1F2937] flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Import ForeclosureIndia / BAANKNET Alerts</h2>
+                    <p class="text-[11px] text-slate-400">Merges new deals into the live table & auto-converts Sq Mtrs / Sq Yds / Guntas to Sq Ft</p>
+                </div>
+                <button id="closeImportModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <textarea id="importTextArea" rows="7" placeholder="Paste raw ForeclosureIndia email lines or bank auction notices here..." class="w-full rounded-xl bg-[#0B1120] border border-[#1F2937] focus:border-emerald-500 p-3 text-xs font-mono text-slate-200 placeholder-slate-500 outline-none resize-y"></textarea>
+
+                <p id="importError" class="hidden text-xs text-rose-400 font-medium"></p>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button id="fillSampleImportBtn" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer">
+                        Load Sample Alert Snippet
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="parseRegexBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition-colors cursor-pointer">
+                            Fast Regex Parse
+                        </button>
+                        <button id="parseGeminiBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer disabled:opacity-60">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Parse with Gemini AI</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 18 PRE-LOADED FALLBACK AUCTIONS (FROM INBOX) =================
+        const FALLBACK_AUCTIONS_RAW = [
+            { id: "2473590", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473590/", raw_description: "Industrial Land & Building measuring 22.40m x 126.80m (~30,573 sq ft). Verify industrial zoning & road access.", auction_date: "Dec 28, 2026", reserve_inr: 6600000, area_sqft: 30573, rate_per_sqft: 216, possession: "Symbolic" },
+            { id: "2473373", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473373/", raw_description: "Individual House / Residential Property measuring 1,000 sq ft. Peripheral outskirts; verify B-Khata.", auction_date: "Dec 24, 2026", reserve_inr: 850000, area_sqft: 1000, rate_per_sqft: 850, possession: "Symbolic" },
+            { id: "2475290", city: "New Delhi", url: "https://www.foreclosureindia.com/auction/new-delhi/2475290/", raw_description: "Individual House measuring 340 sq yds (3,060 sq ft). Check unauthorized colony / partial share.", auction_date: "Dec 24, 2026", reserve_inr: 4702800, area_sqft: 3060, rate_per_sqft: 1537, possession: "Symbolic" },
+            { id: "2473384", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473384/", raw_description: "Land & Building measuring 1,200 sq ft. Built structure below peripheral plot rates.", auction_date: "Dec 29, 2026", reserve_inr: 1934000, area_sqft: 1200, rate_per_sqft: 1612, possession: "Physical" },
+            { id: "2473869", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473869/", raw_description: "Residential Plot measuring 1,851 sq ft. Clean mid-ticket plot; verify e-Khata & road access.", auction_date: "Dec 30, 2026", reserve_inr: 4160000, area_sqft: 1851, rate_per_sqft: 2247, possession: "Physical" },
+            { id: "2475384", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2475384/", raw_description: "Residential Plot measuring 185.25 sq mtrs (~1,994 sq ft). Unit-conversion hideaway.", auction_date: "Dec 24, 2026", reserve_inr: 5056400, area_sqft: 1994, rate_per_sqft: 2536, possession: "Physical" },
+            { id: "2475077", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2475077/", raw_description: "Land & Building measuring 1,419 sq ft (130.99 sq m). Strong rental-yield candidate if title clean.", auction_date: "Dec 22, 2026", reserve_inr: 3906000, area_sqft: 1419, rate_per_sqft: 2753, possession: "Physical" },
+            { id: "2475665", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2475665/", raw_description: "Residential Plot measuring 1,200 sq ft. Fast-turnaround bid.", auction_date: "Dec 15, 2026", reserve_inr: 3600000, area_sqft: 1200, rate_per_sqft: 3000, possession: "Physical" },
+            { id: "2473967", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473967/", raw_description: "Individual House measuring 1,000 sq ft. Accessible ticket size for retail buyers.", auction_date: "Dec 24, 2026", reserve_inr: 3475000, area_sqft: 1000, rate_per_sqft: 3475, possession: "Physical" },
+            { id: "2475541", city: "New Delhi", url: "https://www.foreclosureindia.com/auction/new-delhi/2475541/", raw_description: "Plot No. 135-A & 136-A measuring 150 sq yds (1,350 sq ft). Check locality circle rate spread.", auction_date: "Dec 29, 2026", reserve_inr: 6500000, area_sqft: 1350, rate_per_sqft: 4815, possession: "Physical" },
+            { id: "2473635", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473635/", raw_description: "2nd Floor Flat No. 202 measuring 1,060 sq ft. Liquid resale format.", auction_date: "Dec 22, 2026", reserve_inr: 5430000, area_sqft: 1060, rate_per_sqft: 5123, possession: "Physical" },
+            { id: "2474124", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2474124/", raw_description: "Residential Flat measuring 1,308 sq ft. Mid-premium Bengaluru apartment.", auction_date: "Dec 23, 2026", reserve_inr: 10891000, area_sqft: 1308, rate_per_sqft: 8326, possession: "Physical" },
+            { id: "2475031", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2475031/", raw_description: "Commercial Shop / Showroom unit measuring 820 sq ft on main road.", auction_date: "Dec 26, 2026", reserve_inr: 4920000, area_sqft: 820, rate_per_sqft: 6000, possession: "Physical" },
+            { id: "2475259", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2475259/", raw_description: "Residential Site totally measuring 3,000 sq ft. Prime large site for HNI flip.", auction_date: "Dec 23, 2026", reserve_inr: 20500000, area_sqft: 3000, rate_per_sqft: 6833, possession: "Symbolic" },
+            { id: "2475297", city: "New Delhi", url: "https://www.foreclosureindia.com/auction/new-delhi/2475297/", raw_description: "Residential Flat with terrace rights measuring 100 sq yds (900 sq ft).", auction_date: "Dec 24, 2026", reserve_inr: 3800000, area_sqft: 900, rate_per_sqft: 4222, possession: "Physical" },
+            { id: "2475531", city: "New Delhi", url: "https://www.foreclosureindia.com/auction/new-delhi/2475531/", raw_description: "Commercial Shop / Office space measuring 650 sq ft in West Delhi.", auction_date: "Dec 30, 2026", reserve_inr: 5200000, area_sqft: 650, rate_per_sqft: 8000, possession: "Verify Notice" },
+            { id: "2473388", city: "Bengaluru", url: "https://www.foreclosureindia.com/auction/bengaluru/2473388/", raw_description: "Land & Building (30x50 ft) measuring 1,500 sq ft. Prime built residential asset.", auction_date: "Dec 23, 2026", reserve_inr: 11550000, area_sqft: 1500, rate_per_sqft: 7700, possession: "Physical" },
+            { id: "2473390", city: "New Delhi", url: "https://www.foreclosureindia.com/auction/new-delhi/2473390/", raw_description: "Plot No. 30 measuring 250 sq yds (2,250 sq ft). High-value Delhi plot.", auction_date: "Dec 29, 2026", reserve_inr: 36000000, area_sqft: 2250, rate_per_sqft: 16000, possession: "Physical" }
+        ];
+
+        // Global App State
+        let auctions = [];
+        let activeCalcDeal = null;
+        let activeEcDeal = null;
+
+        const filters = {
+            city: 'All',
+            possession: 'All',
+            type: 'All',
+            maxBudget: 40000000,
+            sort: 'rate_asc',
+            search: ''
+        };
+
+        // ================= SCHEMA MAPPING & NORMALIZATION =================
+        function inferAssetType(desc = '') {
+            const d = desc.toLowerCase();
+            if (/industrial|factory|shed|warehouse/.test(d)) return 'Industrial';
+            if (/shop|commercial|office|showroom/.test(d)) return 'Shop/Commercial';
+            if (/flat|apartment|bhk|floor/.test(d)) return 'Flat';
+            if (/land\s*&\s*build|land\s+and\s+build/.test(d)) return 'Land & Building';
+            if (/individual\s+house|residential\s+house|house|bungalow|villa/.test(d)) return 'Individual House';
+            if (/site/.test(d)) return 'Site';
+            return 'Plot';
+        }
+
+        function getBenchmarkRate(city, assetType) {
+            const isDelhi = /delhi/i.test(city || '');
+            if (isDelhi) {
+                if (assetType === 'Flat') return 12000;
+                if (assetType === 'Plot' || assetType === 'Site') return 14000;
+                if (assetType === 'Shop/Commercial') return 16000;
+                if (assetType === 'Industrial') return 5500;
+                return 11500; // House / Land & Building
+            } else {
+                if (assetType === 'Flat') return 7500;
+                if (assetType === 'Plot' || assetType === 'Site') return 5500;
+                if (assetType === 'Shop/Commercial') return 9500;
+                if (assetType === 'Industrial') return 1800;
+                return 6200; // House / Land & Building
+            }
+        }
+
+        function normalizePossession(val = '') {
+            const v = String(val).toLowerCase();
+            if (v.includes('physical')) return 'Physical';
+            if (v.includes('symbolic')) return 'Symbolic';
+            return 'Verify Notice';
+        }
+
+        function mapRawListing(raw) {
+            const desc = raw.raw_description || raw.description || 'SARFAESI Bank Auction Property';
+            const city = /delhi/i.test(raw.city || '') ? 'New Delhi' : 'Bengaluru';
+            const assetType = raw.assetType || inferAssetType(desc);
+            const reserve = Number(raw.reserve_inr) || 0;
+            const sqft = Number(raw.area_sqft) || 0;
+            const rate = raw.rate_per_sqft ? Math.round(Number(raw.rate_per_sqft)) : (sqft > 0 && reserve > 0 ? Math.round(reserve / sqft) : null);
+            const benchmark = getBenchmarkRate(city, assetType);
+            const discountPct = (rate && benchmark > 0) ? Math.round(((benchmark - rate) / benchmark) * 100) : null;
+
+            return {
+                id: String(raw.id || Math.floor(2480000 + Math.random() * 90000)),
+                city,
+                url: raw.url || `https://www.foreclosureindia.com/auction/${city.toLowerCase().replace(/\s+/g, '-')}/${raw.id}/`,
+                raw_description: desc,
+                assetType,
+                auction_date: raw.auction_date || 'Check Notice',
+                reserve_inr: reserve,
+                area_sqft: sqft,
+                rate_per_sqft: rate,
+                benchmark_rate: benchmark,
+                discountPct,
+                possession: normalizePossession(raw.possession),
+                scraped_at: raw.scraped_at || null
+            };
+        }
+
+        // ================= LIVE FEED FETCHER (./listings.json) =================
+        function setFeedStatus(mode, count = 0, timestamp = null) {
+            const badge = document.getElementById('feedStatusBadge');
+            const dot = document.getElementById('feedStatusDot');
+            const text = document.getElementById('feedStatusText');
+
+            if (mode === 'live') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+                const timeStr = timestamp
+                    ? new Date(timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                    : 'Just now';
+                text.textContent = `Live Feed Synced (${count} deals • Last updated ${timeStr})`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                text.textContent = 'Offline Snapshot (Pre-loaded)';
+            }
+        }
+
+        async function loadLiveListings(isManualRefresh = false) {
+            const refreshIcon = document.getElementById('refreshIcon');
+            if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+            try {
+                const res = await fetch('./listings.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error('Empty listings.json');
+                }
+
+                auctions = data.map(mapRawListing);
+                const latestTs = auctions.find(a => a.scraped_at)?.scraped_at || new Date().toISOString();
+                setFeedStatus('live', auctions.length, latestTs);
+                renderApp();
+                if (isManualRefresh) showToast(`Synced ${auctions.length} live deals from ./listings.json`);
+            } catch (err) {
+                console.warn('Live feed unavailable, using offline snapshot:', err.message);
+                auctions = FALLBACK_AUCTIONS_RAW.map(mapRawListing);
+                setFeedStatus('offline');
+                renderApp();
+                if (isManualRefresh) showToast('Live ./listings.json not found — using 18 pre-loaded deals', 'error');
+            } finally {
+                if (refreshIcon) setTimeout(() => refreshIcon.classList.remove('animate-spin'), 400);
+            }
+        }
+
+        document.getElementById('refreshFeedBtn').addEventListener('click', () => loadLiveListings(true));
+
+        // ================= UTILITIES =================
+        function formatINR(amount) {
+            if (!amount && amount !== 0) return '--';
+            const abs = Math.abs(amount);
+            const sign = amount < 0 ? '-' : '';
+            if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+            if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+            return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+        }
+
+        function formatRate(rate) {
+            if (!rate) return 'N/A';
+            return `₹${Math.round(rate).toLocaleString('en-IN')}`;
+        }
+
+        function parseAuctionDateMs(dateStr) {
+            const parsed = Date.parse(dateStr);
+            return isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.createElement('div');
+            const styles = type === 'success'
+                ? 'bg-emerald-950/95 text-emerald-200 border-emerald-500/40'
+                : 'bg-amber-950/95 text-amber-200 border-amber-500/40';
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 translate-y-2 opacity-0 ${styles}`;
+            toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            document.getElementById('toastContainer').appendChild(toast);
+            lucide.createIcons();
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ================= LEADS STORAGE & CSV EXPORT =================
+        function getLeads() {
+            try { return JSON.parse(localStorage.getItem('auctionpulse_leads') || '[]'); }
+            catch { return []; }
+        }
+
+        function saveLead(lead) {
+            const leads = getLeads();
+            leads.push({ ...lead, timestamp: new Date().toISOString() });
+            localStorage.setItem('auctionpulse_leads', JSON.stringify(leads));
+            updateLeadsBadge();
+        }
+
+        function updateLeadsBadge() {
+            document.getElementById('leadsCountBadge').textContent = getLeads().length;
+        }
+
+        document.getElementById('exportLeadsBtn').addEventListener('click', () => {
+            const leads = getLeads();
+            if (leads.length === 0) {
+                showToast('No leads captured yet. Submit an EC Check or Pro form first.', 'error');
+                return;
+            }
+            const headers = ['Timestamp', 'LeadType', 'ListingID', 'Name', 'WhatsApp', 'Email', 'CityOrBudget'];
+            const rows = leads.map(l => [
+                l.timestamp, l.leadType, l.listingId || 'N/A', l.name, l.whatsapp, l.email, l.cityOrBudget || ''
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `auctionpulse_leads_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${leads.length} lead(s) to CSV!`);
+        });
+
+        // ================= FILTERING & RENDERING =================
+        function getFilteredAuctions() {
+            const q = filters.search.trim().toLowerCase();
+            let list = auctions.filter(item => {
+                if (filters.city !== 'All' && item.city !== filters.city) return false;
+                if (filters.possession === 'Physical' && item.possession !== 'Physical') return false;
+                if (filters.type !== 'All' && item.assetType !== filters.type) return false;
+                if (item.reserve_inr > filters.maxBudget) return false;
+                if (q) {
+                    const hay = `${item.id} ${item.city} ${item.assetType} ${item.raw_description} ${item.possession}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            list.sort((a, b) => {
+                if (filters.sort === 'rate_asc') return (a.rate_per_sqft || 1e9) - (b.rate_per_sqft || 1e9);
+                if (filters.sort === 'discount_desc') return (b.discountPct ?? -999) - (a.discountPct ?? -999);
+                if (filters.sort === 'price_asc') return a.reserve_inr - b.reserve_inr;
+                if (filters.sort === 'date_asc') return parseAuctionDateMs(a.auction_date) - parseAuctionDateMs(b.auction_date);
+                return 0;
+            });
+            return list;
+        }
+
+        function renderApp() {
+            document.getElementById('headerBlrCount').textContent = `BLR: ${auctions.filter(a => a.city === 'Bengaluru').length}`;
+            document.getElementById('headerDelCount').textContent = `DEL: ${auctions.filter(a => a.city === 'New Delhi').length}`;
+
+            const items = getFilteredAuctions();
+
+            // KPIs
+            document.getElementById('kpiTotalCount').textContent = items.length;
+            const physCount = items.filter(i => i.possession === 'Physical').length;
+            document.getElementById('kpiPhysicalCount').textContent = physCount;
+
+            const validRates = items.filter(i => i.rate_per_sqft && i.rate_per_sqft > 0);
+            if (validRates.length > 0) {
+                const sortedRates = validRates.map(i => i.rate_per_sqft).sort((a, b) => a - b);
+                const mid = Math.floor(sortedRates.length / 2);
+                const median = sortedRates.length % 2 !== 0 ? sortedRates[mid] : Math.round((sortedRates[mid - 1] + sortedRates[mid]) / 2);
+                const lowest = validRates.reduce((min, cur) => cur.rate_per_sqft < min.rate_per_sqft ? cur : min, validRates[0]);
+
+                document.getElementById('kpiMedianRate').textContent = formatRate(median);
+                document.getElementById('kpiLowestRate').textContent = `${formatRate(lowest.rate_per_sqft)}/sf`;
+                document.getElementById('kpiLowestSub').textContent = `ID #${lowest.id} • ${lowest.city} (${lowest.assetType})`;
+            } else {
+                document.getElementById('kpiMedianRate').textContent = '₹0';
+                document.getElementById('kpiLowestRate').textContent = '₹0';
+                document.getElementById('kpiLowestSub').textContent = 'No matching deals';
+            }
+
+            document.getElementById('resultsMetaText').textContent = `Showing ${items.length} of ${auctions.length} deals`;
+
+            const tbody = document.getElementById('desktopTableBody');
+            const mobileContainer = document.getElementById('mobileCardsContainer');
+            const noResults = document.getElementById('noResultsState');
+
+            if (items.length === 0) {
+                tbody.innerHTML = '';
+                mobileContainer.innerHTML = '';
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            // Desktop Rows
+            tbody.innerHTML = items.map(item => {
+                const possStyle = item.possession === 'Physical'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : item.possession === 'Symbolic'
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-slate-800 text-slate-300 border-slate-700';
+
+                const cityClass = item.city === 'Bengaluru'
+                    ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+                    : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+
+                const discBadge = item.discountPct !== null
+                    ? (item.discountPct > 0
+                        ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">-${item.discountPct}%</span>`
+                        : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">+${Math.abs(item.discountPct)}%</span>`)
+                    : `<span class="text-xs text-slate-500">--</span>`;
+
+                return `
+                    <tr class="hover:bg-[#1F2937]/40 transition-colors">
+                        <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                            <div class="font-mono text-xs font-bold text-white tabular-nums">#${item.id}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${cityClass}">${item.city}</span>
+                        </td>
+                        <td class="py-3.5 px-4 align-top max-w-xs">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-200 border border-slate-700">${item.assetType}</span>
+                                <span class="text-xs font-bold text-emerald-400 tabular-nums">${item.area_sqft ? item.area_sqft.toLocaleString('en-IN') + ' sq ft' : 'Area N/A'}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">${item.raw_description}</p>
+                        </td>
+                        <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border ${possStyle}">
+                                ${item.possession}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 align-top text-right whitespace-nowrap tabular-nums">
+                            <div class="text-sm font-extrabold text-white">${formatINR(item.reserve_inr)}</div>
+                            <div class="text-[10px] text-slate-500">EMD: ${formatINR(item.reserve_inr * 0.1)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 align-top text-right whitespace-nowrap tabular-nums">
+                            <div class="text-xs font-bold text-white">${formatRate(item.rate_per_sqft)} / sf</div>
+                            <div class="text-[10px] text-slate-500">Est. Mkt: ${formatRate(item.benchmark_rate)}/sf</div>
+                        </td>
+                        <td class="py-3.5 px-4 align-top text-center whitespace-nowrap tabular-nums">
+                            ${discBadge}
+                        </td>
+                        <td class="py-3.5 px-4 align-top whitespace-nowrap text-xs font-semibold text-slate-300 tabular-nums">
+                            ${item.auction_date}
+                        </td>
+                        <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <button type="button" onclick="openCalcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer">
+                                    Flip Calc
+                                </button>
+                                <button type="button" onclick="openEcModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors cursor-pointer">
+                                    EC Check
+                                </button>
+                                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 text-sky-400 border border-slate-700 text-[11px] font-semibold transition-colors">
+                                    View Notice ↗
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Mobile Cards
+            mobileContainer.innerHTML = items.map(item => {
+                const possStyle = item.possession === 'Physical'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : item.possession === 'Symbolic'
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-slate-800 text-slate-300 border-slate-700';
+
+                return `
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-mono text-xs font-bold text-white">#${item.id}</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">${item.city}</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${possStyle}">${item.possession}</span>
+                                </div>
+                                <p class="text-xs font-bold text-white mt-1.5">${item.assetType} • <span class="text-emerald-400">${item.area_sqft ? item.area_sqft.toLocaleString('en-IN') + ' sf' : 'Area N/A'}</span></p>
+                            </div>
+                            <div class="text-right shrink-0 tabular-nums">
+                                <div class="text-sm font-extrabold text-white">${formatINR(item.reserve_inr)}</div>
+                                ${item.discountPct > 0 ? `<span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-extrabold bg-emerald-500/15 text-emerald-400">-${item.discountPct}%</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                            <span>Rate: <strong class="text-white">${formatRate(item.rate_per_sqft)}/sf</strong></span>
+                            <span>Auction: <strong class="text-slate-200">${item.auction_date}</strong></span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 bg-[#0B1120] p-2.5 rounded-xl border border-[#1F2937]">${item.raw_description}</p>
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button type="button" onclick="openCalcModal('${item.id}')" class="py-2 rounded-xl bg-slate-800 text-slate-200 text-[11px] font-semibold cursor-pointer">Flip Calc</button>
+                            <button type="button" onclick="openEcModal('${item.id}')" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer">EC Check</button>
+                            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-[#0B1120] border border-slate-700 text-sky-400 text-[11px] font-semibold text-center">Notice ↗</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ================= CALCULATOR MODAL =================
+        const calcModal = document.getElementById('calcModal');
+        const calcReservePrice = document.getElementById('calcReservePrice');
+        const calcBidPremium = document.getElementById('calcBidPremium');
+        const calcStampDuty = document.getElementById('calcStampDuty');
+        const calcLegalBuffer = document.getElementById('calcLegalBuffer');
+        const calcTargetRate = document.getElementById('calcTargetRate');
+
+        window.openCalcModal = function(id) {
+            const deal = auctions.find(a => a.id === id);
+            if (!deal) return;
+            activeCalcDeal = deal;
+
+            document.getElementById('calcSubtitle').textContent = `Underwriting Listing #${deal.id} • ${deal.city}`;
+            document.getElementById('calcDealTitle').textContent = `${deal.assetType} (${deal.area_sqft ? deal.area_sqft.toLocaleString('en-IN') + ' sq ft' : 'Area N/A'})`;
+            document.getElementById('calcDealMeta').textContent = `Implied: ${formatRate(deal.rate_per_sqft)}/sf • Benchmark: ${formatRate(deal.benchmark_rate)}/sf`;
+
+            const badge = document.getElementById('calcPossBadge');
+            badge.textContent = `${deal.possession} Possession`;
+            badge.className = deal.possession === 'Physical'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+
+            calcReservePrice.value = deal.reserve_inr;
+            calcBidPremium.value = 5;
+            calcStampDuty.value = 6.6;
+            calcLegalBuffer.value = deal.possession === 'Physical' ? 200000 : 500000;
+            calcTargetRate.max = Math.max(25000, deal.benchmark_rate * 2);
+            calcTargetRate.value = deal.benchmark_rate;
+
+            recalcFlip();
+            calcModal.classList.remove('hidden');
+        };
+
+        function recalcFlip() {
+            if (!activeCalcDeal) return;
+            const reserve = Math.max(0, parseFloat(calcReservePrice.value) || 0);
+            const premiumPct = parseFloat(calcBidPremium.value) || 0;
+            const stampPct = parseFloat(calcStampDuty.value) || 0;
+            const legal = parseFloat(calcLegalBuffer.value) || 0;
+            const targetRate = parseFloat(calcTargetRate.value) || 0;
+            const area = activeCalcDeal.area_sqft || 1000;
+
+            document.getElementById('calcBidPremiumVal').textContent = `${premiumPct}%`;
+            document.getElementById('calcTargetRateVal').textContent = `${formatRate(targetRate)} / sf`;
+
+            const emd = reserve * 0.10;
+            const winBid = reserve * (1 + premiumPct / 100);
+            const stampCost = winBid * (stampPct / 100);
+            const landed = winBid + stampCost + legal;
+            const resale = area * targetRate;
+            const netProfit = resale - landed;
+            const roi = landed > 0 ? (netProfit / landed) * 100 : 0;
+
+            document.getElementById('outEmd').textContent = formatINR(emd);
+            document.getElementById('outWinBid').textContent = formatINR(winBid);
+            document.getElementById('outLanded').textContent = formatINR(landed);
+            document.getElementById('outResale').textContent = formatINR(resale);
+            document.getElementById('outNetProfit').textContent = formatINR(netProfit);
+            document.getElementById('outRoi').textContent = `${roi.toFixed(1)}%`;
+        }
+
+        [calcReservePrice, calcBidPremium, calcStampDuty, calcLegalBuffer, calcTargetRate].forEach(el => {
+            el.addEventListener('input', recalcFlip);
+        });
+        document.getElementById('closeCalcModalBtn').addEventListener('click', () => calcModal.classList.add('hidden'));
+
+        // ================= EC CHECK MODAL =================
+        const ecModal = document.getElementById('ecModal');
+        window.openEcModal = function(id) {
+            const deal = auctions.find(a => a.id === id);
+            if (!deal) return;
+            activeEcDeal = deal;
+            document.getElementById('ecListingSummary').textContent = `#${deal.id} • ${deal.city} • ${deal.assetType} (${formatINR(deal.reserve_inr)})`;
+            document.getElementById('ecFormView').classList.remove('hidden');
+            document.getElementById('ecConfirmView').classList.add('hidden');
+            document.getElementById('ecError').classList.add('hidden');
+            ecModal.classList.remove('hidden');
+        };
+        document.getElementById('closeEcModalBtn').addEventListener('click', () => ecModal.classList.add('hidden'));
+
+        document.getElementById('submitEcBtn').addEventListener('click', () => {
+            const name = document.getElementById('ecName').value.trim();
+            const whatsapp = document.getElementById('ecWhatsapp').value.trim();
+            const email = document.getElementById('ecEmail').value.trim();            const budget = document.getElementById('ecBudget').value;
+            const err = document.getElementById('ecError');
+
+            if (!name || !whatsapp || !email) {
+                err.textContent = 'Please fill in Name, WhatsApp, and Email.';
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+
+            saveLead({
+                leadType: 'EC_CHECK_3499',
+                listingId: activeEcDeal.id,
+                name, whatsapp, email,
+                cityOrBudget: `${activeEcDeal.city} | ${budget}`
+            });
+
+            const waMsg = `Hi AuctionPulse Team, I requested an EC Check & Site Visit (₹3,499) for Listing #${activeEcDeal.id} (${activeEcDeal.city}, ${activeEcDeal.assetType}, Reserve ${formatINR(activeEcDeal.reserve_inr)}). Name: ${name}`;
+            document.getElementById('ecWhatsappLink').href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+            document.getElementById('ecFormView').classList.add('hidden');
+            document.getElementById('ecConfirmView').classList.remove('hidden');
+            showToast('EC Check request saved!');
+        });
+
+        // ================= PRO MODAL =================
+        const proModal = document.getElementById('proModal');
+        document.getElementById('headerProBtn').addEventListener('click', () => {
+            document.getElementById('proError').classList.add('hidden');
+            proModal.classList.remove('hidden');
+        });
+        document.getElementById('closeProModalBtn').addEventListener('click', () => proModal.classList.add('hidden'));
+
+        document.getElementById('submitProBtn').addEventListener('click', () => {
+            const name = document.getElementById('proName').value.trim();
+            const whatsapp = document.getElementById('proWhatsapp').value.trim();
+            const email = document.getElementById('proEmail').value.trim();
+            const city = document.getElementById('proCity').value;
+            const err = document.getElementById('proError');
+
+            if (!name || !whatsapp || !email) {
+                err.textContent = 'Please enter Name, WhatsApp, and Email.';
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+
+            saveLead({
+                leadType: 'PRO_SUBSCRIPTION_1499',
+                listingId: 'GENERAL',
+                name, whatsapp, email,
+                cityOrBudget: city
+            });
+
+            proModal.classList.add('hidden');
+            showToast('Pro access request saved!');
+        });
+
+        // ================= IMPORT ALERTS MODAL (REGEX + GEMINI AI) =================
+        const importModal = document.getElementById('importModal');
+        const importTextArea = document.getElementById('importTextArea');
+        const importError = document.getElementById('importError');
+
+        document.getElementById('openImportBtn').addEventListener('click', () => {
+            importError.classList.add('hidden');
+            importModal.classList.remove('hidden');
+        });
+        document.getElementById('closeImportModalBtn').addEventListener('click', () => importModal.classList.add('hidden'));
+
+        document.getElementById('fillSampleImportBtn').addEventListener('click', () => {
+            importTextArea.value = `ID: 2489102 | Bengaluru | Physical Possession | Residential Plot 150 Sq Yds | Reserve: 42.5 Lakhs | Auction: Jan 08, 2027
+ID: 2489155 | New Delhi | Symbolic Possession | 3BHK Flat 140 Sq Mtrs | Reserve: 1.12 Cr | Auction: Jan 10, 2027`;
+        });
+
+        // Fast Regex Parser
+        document.getElementById('parseRegexBtn').addEventListener('click', () => {
+            const raw = importTextArea.value.trim();
+            importError.classList.add('hidden');
+            if (!raw) {
+                importError.textContent = 'Paste at least one auction alert first.';
+                importError.classList.remove('hidden');
+                return;
+            }
+
+            const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+            let added = 0;
+
+            lines.forEach(line => {
+                const idMatch = line.match(/\b(\d{6,8})\b/);
+                const city = /delhi/i.test(line) ? 'New Delhi' : 'Bengaluru';
+                const possession = /symbolic/i.test(line) ? 'Symbolic' : (/physical/i.test(line) ? 'Physical' : 'Verify Notice');
+                const dateMatch = line.match(/([A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}|\d{4}-\d{2}-\d{2})/);
+
+                let sqft = 1200;
+                const areaMatch = line.match(/([\d,.]+)\s*(sq\.?\s*ft|sqft|sq\.?\s*yds?|sq\.?\s*mtrs?|sqm|guntas?|acres?)/i);
+                if (areaMatch) {
+                    const val = parseFloat(areaMatch[1].replace(/,/g, ''));
+                    const u = areaMatch[2].toLowerCase();
+                    if (u.includes('yd')) sqft = Math.round(val * 9);
+                    else if (u.includes('m')) sqft = Math.round(val * 10.7639);
+                    else if (u.includes('gunta')) sqft = Math.round(val * 1089);
+                    else if (u.includes('acre')) sqft = Math.round(val * 43560);
+                    else sqft = Math.round(val);
+                }
+
+                let reserve = 0;
+                const crMatch = line.match(/([\d.]+)\s*(cr|crore)/i);
+                const lakhMatch = line.match(/([\d.]+)\s*(l|lac|lakh|lakhs)/i);
+                if (crMatch) reserve = Math.round(parseFloat(crMatch[1]) * 10000000);
+                else if (lakhMatch) reserve = Math.round(parseFloat(lakhMatch[1]) * 100000);
+
+                if (reserve > 0) {
+                    auctions.unshift(mapRawListing({
+                        id: idMatch ? idMatch[1] : String(Math.floor(2480000 + Math.random() * 90000)),
+                        city,
+                        raw_description: line,
+                        auction_date: dateMatch ? dateMatch[1] : 'Check Notice',
+                        reserve_inr: reserve,
+                        area_sqft: sqft,
+                        possession
+                    }));
+                    added++;
+                }
+            });
+
+            if (added === 0) {
+                importError.textContent = 'No valid Reserve Price found (e.g. "45 Lakhs" or "1.2 Cr"). Try Gemini AI Parse for messy text.';
+                importError.classList.remove('hidden');
+                return;
+            }
+
+            importTextArea.value = '';
+            importModal.classList.add('hidden');
+            renderApp();
+            showToast(`Merged ${added} auction(s) via Regex!`);
+        });
+
+        // Gemini AI Parser
+        document.getElementById('parseGeminiBtn').addEventListener('click', async () => {
+            const raw = importTextArea.value.trim();
+            importError.classList.add('hidden');
+            if (!raw) {
+                importError.textContent = 'Paste raw auction notice text first.';
+                importError.classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('parseGeminiBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>Parsing...</span>`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Extract Indian bank auction listings from this raw text. Convert all area units (sq yds * 9, sq m * 10.7639, guntas * 1089, acres * 43560) into integer area_sqft. Raw text:\n${raw}` }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                id: { type: "STRING" },
+                                city: { type: "STRING", enum: ["Bengaluru", "New Delhi"] },
+                                raw_description: { type: "STRING" },
+                                auction_date: { type: "STRING" },
+                                reserve_inr: { type: "NUMBER" },
+                                area_sqft: { type: "NUMBER" },
+                                possession: { type: "STRING", enum: ["Physical", "Symbolic", "Verify Notice"] }
+                            },
+                            required: ["id", "city", "raw_description", "auction_date", "reserve_inr", "area_sqft", "possession"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const delays = [1000, 2000, 4000];
+                let parsed = null;
+                for (let i = 0; i <= delays.length; i++) {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        if (res.status === 429 && i < delays.length) {
+                            await new Promise(r => setTimeout(r, delays[i]));
+                            continue;
+                        }
+                        throw new Error(`API error ${res.status}`);
+                    }
+                    const json = await res.json();
+                    parsed = JSON.parse(json.candidates[0].content.parts[0].text);
+                    break;
+                }
+
+                if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('No auctions detected.');
+                parsed.forEach(item => auctions.unshift(mapRawListing(item)));
+                importTextArea.value = '';
+                importModal.classList.add('hidden');
+                renderApp();
+                showToast(`Gemini AI merged ${parsed.length} auction(s)!`);
+            } catch (e) {
+                importError.textContent = `AI parse failed: ${e.message}`;
+                importError.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Parse with Gemini AI</span>`;
+                lucide.createIcons();
+            }
+        });
+
+        // ================= FILTER EVENT LISTENERS =================
+        document.querySelectorAll('.city-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                filters.city = btn.dataset.city;
+                document.querySelectorAll('.city-pill').forEach(b => {
+                    b.className = b.dataset.city === filters.city
+                        ? 'city-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer'
+                        : 'city-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer';
+                });
+                renderApp();
+            });
+        });
+
+        document.querySelectorAll('.poss-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                filters.possession = btn.dataset.poss;
+                document.querySelectorAll('.poss-pill').forEach(b => {
+                    b.className = b.dataset.poss === filters.possession
+                        ? 'poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-white transition-all cursor-pointer'
+                        : 'poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer';
+                });
+                renderApp();
+            });
+        });
+
+        document.getElementById('typeFilter').addEventListener('change', e => { filters.type = e.target.value; renderApp(); });
+        document.getElementById('sortSelect').addEventListener('change', e => { filters.sort = e.target.value; renderApp(); });
+        document.getElementById('searchInput').addEventListener('input', e => { filters.search = e.target.value; renderApp(); });
+
+        const budgetSlider = document.getElementById('budgetSlider');
+        budgetSlider.addEventListener('input', e => {
+            filters.maxBudget = parseInt(e.target.value, 10);
+            document.getElementById('budgetLabel').textContent = `Up to ${formatINR(filters.maxBudget)}`;
+            renderApp();
+        });
+
+        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+            filters.city = 'All';
+            filters.possession = 'All';
+            filters.type = 'All';
+            filters.maxBudget = 40000000;
+            filters.sort = 'rate_asc';
+            filters.search = '';
+
+            document.getElementById('typeFilter').value = 'All';
+            document.getElementById('sortSelect').value = 'rate_asc';
+            document.getElementById('searchInput').value = '';
+            budgetSlider.value = 40000000;
+            document.getElementById('budgetLabel').textContent = 'Up to ₹4.00 Cr';
+
+            document.querySelectorAll('.city-pill').forEach(b => {
+                b.className = b.dataset.city === 'All'
+                    ? 'city-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer'
+                    : 'city-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer';
+            });
+            document.querySelectorAll('.poss-pill').forEach(b => {
+                b.className = b.dataset.poss === 'All'
+                    ? 'poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-white transition-all cursor-pointer'
+                    : 'poss-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer';
+            });
+            renderApp();
+        });
+
+        // ================= INIT =================
+        updateLeadsBadge();
+        loadLiveListings(false);
+    </script>
+</body>
+</html>
