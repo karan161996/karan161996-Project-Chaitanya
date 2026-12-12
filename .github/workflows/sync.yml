@@ -22,7 +22,7 @@ jobs:
 
       - name: Install dependencies & Chromium
         run: |
-          pip install playwright beautifulsoup4
+          pip install -r requirements.txt
           playwright install chromium
 
       - name: Run ForeclosureIndia scraper
