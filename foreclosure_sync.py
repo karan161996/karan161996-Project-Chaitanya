@@ -235,7 +235,7 @@ def scrape_city(page, city, url):
             path = parsed.path.rstrip("/").lower()
             return (
                 path == city_path
-                or re.fullmatch(re.escape(city_path) + r"/\\d+", path) is not None
+                or re.fullmatch(re.escape(city_path) + r"/\d+", path) is not None
                 or path.startswith(city_path + "/page/")
                 and bool(re.fullmatch(re.escape(city_path) + r"/page/\d+", path))
                 or (
@@ -269,7 +269,7 @@ def scrape_city(page, city, url):
             if page_path == city_path:
                 next_page = 2
             else:
-                page_match = re.fullmatch(re.escape(city_path) + r"/(\\d+)", page_path)
+                page_match = re.fullmatch(re.escape(city_path) + r"/(\d+)", page_path)
                 next_page = int(page_match.group(1)) + 1 if page_match else None
             if next_page is not None:
                 next_url = f"{base.scheme}://{base.netloc}{city_path}/{next_page}"
