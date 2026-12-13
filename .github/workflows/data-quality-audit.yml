@@ -1,0 +1,33 @@
+name: AuctionPulse Data Quality Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'listings.json'
+      - 'auction_data_audit.py'
+      - '.github/workflows/data-quality-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit current listing dataset
+        run: python auction_data_audit.py
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auctionpulse-data-quality-audit
+          path: |
+            auction_data_audit.json
+            DATA_QUALITY_AUDIT.md
+          retention-days: 14
