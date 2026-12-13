@@ -45,17 +45,18 @@ def main():
             added = 0
             for tr in table.find_all("tr"):
                 cells = tr.find_all(["td", "th"])
-                if len(cells) < 9 or cells[0].name == "th":
+                if len(cells) < 10 or cells[0].name == "th":
                     continue
                 vals = [clean(c.get_text(" ", strip=True)) for c in cells]
                 # IBBI table columns: notice type, notice date, debtor, auction date,
                 # insolvency professional, auction notice PDF, reserve price,
                 # asset description, last EMD date, details PDF.
                 description = vals[7]
-                combined = " ".join([vals[2], description])
-                if not PROPERTY_TERMS.search(combined):
+                # Classify by the asset description, not by the corporate debtor name.
+                # A debtor's registered office may be in a different city from the asset.
+                if not PROPERTY_TERMS.search(description):
                     continue
-                city = next((name for name, rx in CITY_TERMS.items() if rx.search(combined)), None)
+                city = next((name for name, rx in CITY_TERMS.items() if rx.search(description)), None)
                 if not city:
                     continue
                 notice_a = cells[5].find("a", href=True)
@@ -92,6 +93,13 @@ def main():
                 # only after checking a minimum of two pages.
                 pass
         browser.close()
+
+    if not rows:
+        raise RuntimeError(
+            "IBBI collector returned zero Bengaluru/Delhi property candidates. "
+            "This is not a successful empty feed: inspect search coverage, pagination, "
+            "location matching and the source's current notice inventory."
+        )
 
     output = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
