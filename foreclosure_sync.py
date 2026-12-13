@@ -193,26 +193,60 @@ def scrape_city(page, city, url):
             id_match = re.search(r"/(\d+)/?$", href)
             if not id_match:
                 continue
-            # Walk up a few levels to capture the whole auction card rather than
-            # only the linked title, which often omits price and area.
+            listing_id = id_match.group(1)
+
+            # Select the smallest ancestor that contains this listing ID only.
+            # Fixed-depth parent traversal previously captured neighbouring cards
+            # and caused the same page-wide text to be stored on many records.
             container = a
-            for _ in range(4):
-                if container.parent:
-                    container = container.parent
-            raw_text = container.get_text(" ", strip=True)
+            chosen = None
+            fallback = None
+            for _ in range(8):
+                if not container.parent:
+                    break
+                container = container.parent
+                linked_ids = {
+                    m.group(1)
+                    for link in container.select("a[href*='/auction/']")
+                    if (m := re.search(r"/(\d+)/?$", link.get("href", "")))
+                }
+                if linked_ids == {listing_id}:
+                    fallback = container
+                    candidate_text = container.get_text(" ", strip=True)
+                    if re.search(r"(?:₹|Rs\.?|INR|reserve\s+price|EMD)", candidate_text, re.I):
+                        chosen = container
+                        break
+            if chosen is None:
+                chosen = fallback
+            if chosen is None:
+                print(f"  Skipping {listing_id}: could not isolate a single auction card")
+                continue
+
+            raw_text = chosen.get_text(" ", strip=True)
+            # Source cards use both 'Dec 28 2026' and '28 Dec 2026' date formats.
+            date_match = re.search(
+                r"\b(?:([A-Z][a-z]{2}\s+\d{1,2},?\s+\d{4})|(\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4}))\b",
+                raw_text
+            )
             price_match = re.search(r"(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)", raw_text, re.I)
-            date_match = re.search(r"([A-Z][a-z]{2}\s+\d{1,2},\s+\d{4})", raw_text)
             reserve = parse_price_inr(price_match.group(1)) if price_match else 0
             # Do not discard a valid auction just because card markup hides its price.
             if not reserve:
                 reserve_match = re.search(r"(?:reserve\s+price|upset\s+price)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([\d,]+)", raw_text, re.I)
                 reserve = parse_price_inr(reserve_match.group(1)) if reserve_match else 0
             sqft = normalize_to_sqft(raw_text)
-            listing_id = id_match.group(1)
+
+            # The route is a discovery category, not proof of the asset's city.
+            # Only label a record Bengaluru/Delhi when its own card says so.
+            if city == "Bengaluru":
+                verified_city = "Bengaluru" if re.search(r"\b(?:bengaluru|bangalore)\b", raw_text, re.I) else "Location unverified"
+            else:
+                verified_city = "New Delhi" if re.search(r"\b(?:new delhi|delhi)\b", raw_text, re.I) else "Location unverified"
+
             listing = {
-                "id": listing_id, "city": city, "type": infer_type(raw_text),
+                "id": listing_id, "city": verified_city, "source_city_route": city, "type": infer_type(raw_text),
                 "url": urljoin(BASE, href), "raw_description": raw_text[:1000],
-                "auction_date": date_match.group(1) if date_match else "Check Notice",
+                "auction_date": (date_match.group(1) or date_match.group(2)) if date_match else "Check Notice",
                 "reserve_inr": reserve or None, "area_sqft": sqft,
                 "rate_per_sqft": round(reserve / sqft) if reserve and sqft else None,
                 "possession": "Physical" if "physical" in raw_text.lower() else ("Symbolic" if "symbolic" in raw_text.lower() else "Verify Notice"),
