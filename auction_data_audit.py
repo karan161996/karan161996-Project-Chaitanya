@@ -35,6 +35,9 @@ def main():
     source_hosts = Counter()
     contaminated = []
     city_flags = []
+    location_present = 0
+    location_missing = 0
+    location_source_counts = Counter()
     missing_reserve = 0
     missing_dates = 0
     for row in rows:
@@ -48,11 +51,20 @@ def main():
                 "other_listing_ids_in_raw_description": other_ids[:10],
                 "raw_description_chars": len(desc),
             })
+        # Prefer the address parsed from the individual detail page or bank notice.
+        # raw_description may contain a summary and is not the authoritative location.
+        address = str(row.get("property_address") or row.get("locality") or "").strip()
+        location_source = str(row.get("location_source") or ("not_extracted" if not address else "detail_or_notice"))
+        location_present += bool(address)
+        location_missing += not bool(address)
+        location_source_counts[location_source] += 1
+
         city = str(row.get("city", "") or "").strip()
-        if city == "Bengaluru" and NON_BENGALURU_KARNATAKA.search(desc):
-            city_flags.append({"id": own_id, "city_label": city, "reason": "description contains another Karnataka district/city term"})
-        elif city == "New Delhi" and OUTSIDE_DELHI_NCR.search(desc):
-            city_flags.append({"id": own_id, "city_label": city, "reason": "description contains a location outside Delhi/NCR"})
+        # Flag only conflicts found in the extracted property address.
+        if address and city == "Bengaluru" and NON_BENGALURU_KARNATAKA.search(address):
+            city_flags.append({"id": own_id, "city_label": city, "address": address[:300], "reason": "extracted address mentions another Karnataka district/city"})
+        elif address and city == "New Delhi" and OUTSIDE_DELHI_NCR.search(address):
+            city_flags.append({"id": own_id, "city_label": city, "address": address[:300], "reason": "extracted address mentions a location outside Delhi/NCR"})
         if row.get("reserve_inr") in (None, "", 0):
             missing_reserve += 1
         if row.get("auction_date") in (None, "", "Check Notice"):
@@ -72,8 +84,11 @@ def main():
         "source_hosts": dict(source_hosts),
         "raw_description_cross_listing_contamination_count": len(contaminated),
         "raw_description_cross_listing_contamination_pct": round(100 * len(contaminated) / count, 1) if count else 0,
-        "city_label_review_candidates": len(city_flags),
+        "city_label_review_candidates_from_extracted_address": len(city_flags),
         "city_label_review_candidate_pct": round(100 * len(city_flags) / count, 1) if count else 0,
+        "records_with_extracted_property_address": location_present,
+        "records_without_extracted_property_address": location_missing,
+        "location_source_counts": dict(location_source_counts),
         "missing_reserve_count": missing_reserve,
         "missing_auction_date_count": missing_dates,
         "sample_cross_listing_records": contaminated[:25],
@@ -90,13 +105,15 @@ def main():
         f"- Unique IDs: **{summary['unique_id_count']:,}**",
         f"- Duplicate IDs: **{len(duplicate_ids):,}**",
         f"- Records whose raw description mentions other listing IDs: **{len(contaminated):,} ({summary['raw_description_cross_listing_contamination_pct']}%)**",
-        f"- City labels requiring source-level review: **{len(city_flags):,} ({summary['city_label_review_candidate_pct']}%)**",
+        f"- Records with extracted property address/locality: **{location_present:,}**",
+        f"- Records without extracted property address/locality: **{location_missing:,}**",
+        f"- City labels flagged using extracted address only: **{len(city_flags):,}**",
         f"- Missing reserve values: **{missing_reserve:,}**",
         f"- Missing auction dates: **{missing_dates:,}**",
         "",
         "## Interpretation",
         "",
-        "This audit checks structural consistency, not legal accuracy or whether an auction remains active. A record whose description contains other listing IDs may have been parsed from a parent container containing multiple cards. City review candidates are diagnostic flags only; they must be checked against the individual notice.",
+        "This audit checks structural consistency, not legal accuracy or whether an auction remains active. Cross-listing contamination is checked in raw_description only. Location assessment uses property_address/locality from the individual detail page or bank notice. City flags are based only on that extracted address, not unrelated words in raw_description; they are diagnostic candidates, not proof of an incorrect location.",
         "",
         "Do not use this dataset for paid customer alerts until each record is tied to its own source notice and its location, reserve price, EMD, auction date and current status have been verified.",
         "",
